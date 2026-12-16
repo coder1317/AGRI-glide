@@ -1,0 +1,627 @@
+{
+  "diseases": {
+    "Tomato___Early_blight": {
+      "cause_category": 0,
+      "cause_name": "Fungal",
+      "pathogen": "Alternaria solani",
+      "description": "A fungal disease causing dark concentric ring spots with yellow halos on older leaves first, spreading upward through the canopy.",
+      "spread": "Water splash, infected plant debris, wind",
+      "conditions": "Warm temperatures (24-29°C), high humidity, wet foliage",
+      "treatment": "Remove infected leaves, apply copper-based or chlorothalonil fungicide, improve drainage, avoid overhead irrigation",
+      "prevention": "Crop rotation, resistant varieties, mulching to prevent soil splash"
+    },
+    "Tomato___Late_blight": {
+      "cause_category": 0,
+      "cause_name": "Fungal",
+      "pathogen": "Phytophthora infestans",
+      "description": "Water-soaked dark brown patches on leaves and stems, white fuzzy growth on undersides in humid conditions. Spreads rapidly.",
+      "spread": "Wind-dispersed spores, rain splash, infected transplants",
+      "conditions": "Cool (10-25°C), wet conditions, high relative humidity",
+      "treatment": "Systemic fungicides (metalaxyl, mefenoxam), remove infected plants immediately",
+      "prevention": "Plant certified disease-free seeds, improve air circulation, avoid overhead watering"
+    },
+    "Tomato___Leaf_Mold": {
+      "cause_category": 0,
+      "cause_name": "Fungal",
+      "pathogen": "Passalora fulva",
+      "description": "Yellow patches on upper leaf surface with olive-green to brown fuzzy growth on lower surface.",
+      "spread": "Airborne spores, high humidity",
+      "conditions": "High humidity (>85%), poor ventilation",
+      "treatment": "Fungicides (mancozeb, chlorothalonil), improve ventilation",
+      "prevention": "Resistant varieties, reduce humidity, prune for air circulation"
+    },
+    "Tomato___Bacterial_spot": {
+      "cause_category": 1,
+      "cause_name": "Bacterial",
+      "pathogen": "Xanthomonas campestris pv. vesicatoria",
+      "description": "Small, dark, water-soaked spots on leaves that develop into raised, scabby lesions with yellow halos.",
+      "spread": "Rain splash, irrigation water, contaminated tools",
+      "conditions": "Warm, wet weather; high humidity",
+      "treatment": "Copper-based bactericides, remove infected debris",
+      "prevention": "Disease-free seed, crop rotation, avoid overhead watering"
+    },
+    "Tomato___Septoria_leaf_spot": {
+      "cause_category": 0,
+      "cause_name": "Fungal",
+      "pathogen": "Septoria lycopersici",
+      "description": "Small circular spots with dark borders and light grey centres containing tiny black fruiting bodies.",
+      "spread": "Rain splash, wind, infected debris",
+      "conditions": "Warm, wet weather",
+      "treatment": "Fungicides (chlorothalonil, mancozeb), remove lower infected leaves",
+      "prevention": "Crop rotation, staking for air circulation, avoid overhead watering"
+    },
+    "Tomato___Spider_mites Two-spotted_spider_mite": {
+      "cause_category": 3,
+      "cause_name": "Pest",
+      "pathogen": "Tetranychus urticae",
+      "description": "Tiny spider mites on leaf undersides causing stippling, yellowing, and fine webbing. Leaves become bronzed and drop.",
+      "spread": "Wind, infested plants",
+      "conditions": "Hot, dry weather",
+      "treatment": "Miticides, insecticidal soap, neem oil, predatory mites",
+      "prevention": "Maintain humidity, avoid water stress, monitor regularly"
+    },
+    "Tomato___Target_Spot": {
+      "cause_category": 0,
+      "cause_name": "Fungal",
+      "pathogen": "Corynespora cassiicola",
+      "description": "Small brown spots that expand into concentric rings resembling a target. Affects leaves, stems, and fruit.",
+      "spread": "Airborne spores, infected seed, plant debris",
+      "conditions": "Warm, humid conditions",
+      "treatment": "Fungicides (strobilurins, triazoles), remove infected plant debris",
+      "prevention": "Resistant varieties, crop rotation, avoid overhead irrigation"
+    },
+    "Tomato___Tomato_Yellow_Leaf_Curl_Virus": {
+      "cause_category": 2,
+      "cause_name": "Viral",
+      "pathogen": "Tomato yellow leaf curl virus (TYLCV)",
+      "description": "Upward leaf curling, yellowing of leaf margins and young leaves, stunted growth, flower drop.",
+      "spread": "Whitefly (Bemisia tabaci)",
+      "conditions": "High whitefly populations, warm weather",
+      "treatment": "No cure. Control whitefly vectors with insecticides, reflective mulch, row covers",
+      "prevention": "Resistant varieties, whitefly management, remove infected plants promptly"
+    },
+    "Tomato___Tomato_mosaic_virus": {
+      "cause_category": 2,
+      "cause_name": "Viral",
+      "pathogen": "Tomato mosaic virus (ToMV)",
+      "description": "Mottled light and dark green pattern on leaves, leaf distortion, stunted growth, fruit discoloration.",
+      "spread": "Contaminated tools, hands, infected seeds, mechanical transmission",
+      "conditions": "Any conditions, highly contagious",
+      "treatment": "No cure. Remove infected plants, sanitize tools, wash hands",
+      "prevention": "Resistant varieties, clean tools between plants, use disease-free seed"
+    },
+    "Tomato___healthy": {
+      "cause_category": 4,
+      "cause_name": "Environmental",
+      "pathogen": "None",
+      "description": "Healthy tomato plant with no visible disease symptoms.",
+      "spread": "N/A",
+      "conditions": "N/A",
+      "treatment": "No treatment needed. Continue good cultural practices.",
+      "prevention": "Regular monitoring, balanced nutrition, proper watering, crop rotation"
+    },
+    "Potato___Early_blight": {
+      "cause_category": 0,
+      "cause_name": "Fungal",
+      "pathogen": "Alternaria solani",
+      "description": "Dark brown circular spots with concentric rings and yellow halos, typically on older leaves.",
+      "spread": "Water splash, wind, infected debris",
+      "conditions": "Warm days, cool nights, wet periods",
+      "treatment": "Copper-based fungicides, mancozeb",
+      "prevention": "Certified seed tubers, crop rotation, destroy crop debris"
+    },
+    "Potato___Late_blight": {
+      "cause_category": 0,
+      "cause_name": "Fungal",
+      "pathogen": "Phytophthora infestans",
+      "description": "Caused the Irish Potato Famine. Dark water-soaked lesions, white sporulation on leaf undersides.",
+      "spread": "Wind-borne spores, rain splash",
+      "conditions": "Cool and wet (10-20°C, >90% RH)",
+      "treatment": "Systemic fungicides, immediate removal of infected plants",
+      "prevention": "Resistant varieties, prophylactic fungicide schedule, avoid overhead irrigation"
+    },
+    "Potato___healthy": {
+      "cause_category": 4,
+      "cause_name": "Environmental",
+      "pathogen": "None",
+      "description": "Healthy potato plant with no visible disease symptoms.",
+      "spread": "N/A",
+      "conditions": "N/A",
+      "treatment": "No treatment needed.",
+      "prevention": "Certified seed, proper rotation, regular scouting"
+    },
+    "Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot": {
+      "cause_category": 0,
+      "cause_name": "Fungal",
+      "pathogen": "Cercospora zeae-maydis",
+      "description": "Rectangular, tan to gray lesions parallel to leaf veins. Lesions expand and merge, causing leaf blighting.",
+      "spread": "Wind, rain splash, crop residue",
+      "conditions": "Warm, humid conditions, reduced-till fields",
+      "treatment": "Apply fungicides (strobilurins, triazoles) at VT-R1 growth stage",
+      "prevention": "Plant resistant hybrids, rotate crops, till to bury residue"
+    },
+    "Corn_(maize)___Common_rust_": {
+      "cause_category": 0,
+      "cause_name": "Fungal",
+      "pathogen": "Puccinia sorghi",
+      "description": "Small, circular to oval pustules on both leaf surfaces. Pustules release reddish-brown spores.",
+      "spread": "Wind-borne spores, long-distance dispersal",
+      "conditions": "Cool, humid weather (60-72°F)",
+      "treatment": "Apply fungicides if rust reaches upper leaves before tasseling",
+      "prevention": "Plant resistant hybrids with Rp genes, early planting"
+    },
+    "Corn_(maize)___Northern_Leaf_Blight": {
+      "cause_category": 0,
+      "cause_name": "Fungal",
+      "pathogen": "Exserohilum turcicum",
+      "description": "Large (1-6 inch), cigar-shaped gray-green to tan lesions on lower leaves that expand upward.",
+      "spread": "Wind, rain, crop residue",
+      "conditions": "Moderate temperatures (65-80°F), high humidity",
+      "treatment": "Fungicides at tasseling if lesions reach above ear leaf",
+      "prevention": "Plant resistant hybrids with Ht genes, rotate crops"
+    },
+    "Corn_(maize)___healthy": {
+      "cause_category": 4,
+      "cause_name": "Environmental",
+      "pathogen": "None",
+      "description": "Healthy corn plant with no visible disease symptoms.",
+      "spread": "N/A",
+      "conditions": "N/A",
+      "treatment": "No treatment needed.",
+      "prevention": "Proper fertilization, irrigation, crop rotation, scouting"
+    },
+    "Grape___Black_rot": {
+      "cause_category": 0,
+      "cause_name": "Fungal",
+      "pathogen": "Guignardia bidwellii",
+      "description": "Small yellow spots on leaves turning brown with black borders. Black, shriveled mummies on fruit clusters.",
+      "spread": "Rain splash, overwinters on mummies and canes",
+      "conditions": "Wet conditions during spring and early summer",
+      "treatment": "Fungicides (myclobutanil, captan) from 2-inch shoot stage through bunch closure",
+      "prevention": "Remove mummies during pruning, good canopy management"
+    },
+    "Grape___Esca_(Black_Measles)": {
+      "cause_category": 0,
+      "cause_name": "Fungal",
+      "pathogen": "Phaeomoniella chlamydospora complex",
+      "description": "Interveinal chlorosis and necrosis on leaves ('tiger stripe' pattern). Dark spots on berries. Internal wood decay.",
+      "spread": "Enters through pruning wounds",
+      "conditions": "Stress factors, poor pruning practices",
+      "treatment": "No curative treatment. Prune out affected cordons, remove severely infected vines",
+      "prevention": "Delay pruning until late dormant, protect wounds, avoid excessive nitrogen"
+    },
+    "Grape___Leaf_blight_(Isariopsis_Leaf_Spot)": {
+      "cause_category": 0,
+      "cause_name": "Fungal",
+      "pathogen": "Pseudocercospora vitis",
+      "description": "Irregular dark brown to black spots along leaf veins. Leaves turn yellow and drop prematurely.",
+      "spread": "Overwinters on fallen leaves, wet conditions",
+      "conditions": "Warm, wet conditions",
+      "treatment": "Fungicides (mancozeb, myclobutanil), remove fallen leaves",
+      "prevention": "Good canopy ventilation, avoid overhead irrigation"
+    },
+    "Grape___healthy": {
+      "cause_category": 4,
+      "cause_name": "Environmental",
+      "pathogen": "None",
+      "description": "Healthy grape plant with no visible disease symptoms.",
+      "spread": "N/A",
+      "conditions": "N/A",
+      "treatment": "No treatment needed.",
+      "prevention": "Proper canopy management, balanced nutrition, monitoring"
+    },
+    "Pepper,_bell___Bacterial_spot": {
+      "cause_category": 1,
+      "cause_name": "Bacterial",
+      "pathogen": "Xanthomonas campestris pv. vesicatoria",
+      "description": "Water-soaked spots on leaves turning brown with yellow halos. Raised, scabby lesions on fruit.",
+      "spread": "Rain splash, contaminated seed, equipment",
+      "conditions": "Warm, wet weather",
+      "treatment": "Copper-based bactericides, remove infected plants",
+      "prevention": "Disease-free seed, resistant varieties, crop rotation"
+    },
+    "Pepper,_bell___healthy": {
+      "cause_category": 4,
+      "cause_name": "Environmental",
+      "pathogen": "None",
+      "description": "Healthy bell pepper plant with no visible disease symptoms.",
+      "spread": "N/A",
+      "conditions": "N/A",
+      "treatment": "No treatment needed.",
+      "prevention": "Regular monitoring, balanced nutrition, proper watering"
+    },
+    "Peach___Bacterial_spot": {
+      "cause_category": 1,
+      "cause_name": "Bacterial",
+      "pathogen": "Xanthomonas arboricola pv. pruni",
+      "description": "Small, angular water-soaked spots on leaves that turn purple-black and may drop out (shot-hole).",
+      "spread": "Rain splash, wind, infected buds",
+      "conditions": "Warm, wet spring weather",
+      "treatment": "Copper sprays in autumn and spring, remove infected fruit",
+      "prevention": "Resistant varieties, avoid overhead irrigation, prune for airflow"
+    },
+    "Peach___healthy": {
+      "cause_category": 4,
+      "cause_name": "Environmental",
+      "pathogen": "None",
+      "description": "Healthy peach tree with no visible disease symptoms.",
+      "spread": "N/A",
+      "conditions": "N/A",
+      "treatment": "No treatment needed.",
+      "prevention": "Regular monitoring, balanced nutrition, proper pruning"
+    },
+    "Apple___Apple_scab": {
+      "cause_category": 0,
+      "cause_name": "Fungal",
+      "pathogen": "Venturia inaequalis",
+      "description": "Olive-green to black velvety spots on leaves and fruit. Leaves may twist, pucker, and drop early.",
+      "spread": "Rain splash, overwinters on fallen leaves",
+      "conditions": "Cool, wet spring weather",
+      "treatment": "Fungicides (captan, myclobutanil) at pink bud and every 10-14 days",
+      "prevention": "Resistant varieties, rake and destroy fallen leaves, prune for airflow"
+    },
+    "Apple___Black_rot": {
+      "cause_category": 0,
+      "cause_name": "Fungal",
+      "pathogen": "Botryosphaeria obtusa",
+      "description": "Purple spots on leaves enlarging to frogeye lesions. Black rot on fruit with concentric rings.",
+      "spread": "Enters through wounds, spreads via rain and wind",
+      "conditions": "Any, but favours stressed trees",
+      "treatment": "Prune out dead wood, apply fungicides from petal fall through summer",
+      "prevention": "Maintain tree vigor, prune annually, remove mummified fruit"
+    },
+    "Apple___Cedar_apple_rust": {
+      "cause_category": 0,
+      "cause_name": "Fungal",
+      "pathogen": "Gymnosporangium juniperi-virginianae",
+      "description": "Bright orange-yellow spots on leaves with tiny black dots. Requires both apple and cedar hosts.",
+      "spread": "Wind-borne spores from cedar galls",
+      "conditions": "Wet spring weather",
+      "treatment": "Fungicides (myclobutanil, mancozeb) from pink stage through petal fall",
+      "prevention": "Plant resistant varieties, remove nearby cedar trees if possible"
+    },
+    "Apple___healthy": {
+      "cause_category": 4,
+      "cause_name": "Environmental",
+      "pathogen": "None",
+      "description": "Healthy apple tree with no visible disease symptoms.",
+      "spread": "N/A",
+      "conditions": "N/A",
+      "treatment": "No treatment needed.",
+      "prevention": "Regular care: proper watering, fertilization, annual pruning"
+    },
+    "Cherry_(including_sour)___Powdery_mildew": {
+      "cause_category": 0,
+      "cause_name": "Fungal",
+      "pathogen": "Podosphaera clandestina",
+      "description": "White powdery coating on leaves, shoots, and fruit. Leaves may curl and distort.",
+      "spread": "Airborne spores, high humidity",
+      "conditions": "Warm days, cool nights, high humidity",
+      "treatment": "Sulfur-based fungicides, potassium bicarbonate, improve air circulation",
+      "prevention": "Prune for open canopy, avoid overhead irrigation, resistant varieties"
+    },
+    "Cherry_(including_sour)___healthy": {
+      "cause_category": 4,
+      "cause_name": "Environmental",
+      "pathogen": "None",
+      "description": "Healthy cherry tree with no visible disease symptoms.",
+      "spread": "N/A",
+      "conditions": "N/A",
+      "treatment": "No treatment needed.",
+      "prevention": "Regular pruning, proper spacing, balanced fertilization"
+    },
+    "Strawberry___Leaf_scorch": {
+      "cause_category": 0,
+      "cause_name": "Fungal",
+      "pathogen": "Diplocarpon earliana",
+      "description": "Purple to reddish-brown spots on leaves that enlarge and merge, causing leaves to appear scorched.",
+      "spread": "Rain splash, overhead irrigation, infected plants",
+      "conditions": "Warm, wet weather",
+      "treatment": "Fungicides (captan, thiram), remove infected leaves",
+      "prevention": "Resistant varieties, avoid overhead irrigation, proper spacing"
+    },
+    "Strawberry___healthy": {
+      "cause_category": 4,
+      "cause_name": "Environmental",
+      "pathogen": "None",
+      "description": "Healthy strawberry plant with no visible disease symptoms.",
+      "spread": "N/A",
+      "conditions": "N/A",
+      "treatment": "No treatment needed.",
+      "prevention": "Proper spacing, raised beds, regular monitoring"
+    },
+    "Squash___Powdery_mildew": {
+      "cause_category": 0,
+      "cause_name": "Fungal",
+      "pathogen": "Erysiphe cichoracearum / Podosphaera xanthii",
+      "description": "White powdery coating on both leaf surfaces. Leaves become yellow, brown, and die prematurely.",
+      "spread": "Airborne spores, moderate temperatures, high humidity",
+      "conditions": "Warm days, cool nights, high humidity",
+      "treatment": "Sulfur fungicides, potassium bicarbonate, neem oil",
+      "prevention": "Resistant varieties, adequate spacing, avoid overhead watering"
+    },
+    "Orange___Haunglongbing_(Citrus_greening)": {
+      "cause_category": 2,
+      "cause_name": "Viral",
+      "pathogen": "Candidatus Liberibacter asiaticus",
+      "description": "Yellow mottling and blotchy spots on leaves, lopsided fruit with bitter taste, premature fruit drop. Fatal citrus disease.",
+      "spread": "Asian citrus psyllid (Diaphorina citri)",
+      "conditions": "Presence of psyllid vector",
+      "treatment": "No cure. Remove infected trees, control psyllid with insecticides",
+      "prevention": "Use certified disease-free nursery stock, monitor for psyllids, reflective mulch"
+    },
+    "Soybean___healthy": {
+      "cause_category": 4,
+      "cause_name": "Environmental",
+      "pathogen": "None",
+      "description": "Healthy soybean plant with no visible disease symptoms.",
+      "spread": "N/A",
+      "conditions": "N/A",
+      "treatment": "No treatment needed.",
+      "prevention": "Crop rotation, proper planting date, resistant varieties"
+    },
+    "Raspberry___healthy": {
+      "cause_category": 4,
+      "cause_name": "Environmental",
+      "pathogen": "None",
+      "description": "Healthy raspberry plant with no visible disease symptoms.",
+      "spread": "N/A",
+      "conditions": "N/A",
+      "treatment": "No treatment needed.",
+      "prevention": "Proper pruning, good air circulation, regular monitoring"
+    },
+    "Blueberry___healthy": {
+      "cause_category": 4,
+      "cause_name": "Environmental",
+      "pathogen": "None",
+      "description": "Healthy blueberry plant with no visible disease symptoms.",
+      "spread": "N/A",
+      "conditions": "N/A",
+      "treatment": "No treatment needed.",
+      "prevention": "Maintain acidic soil pH (4.5-5.5), consistent moisture, annual pruning"
+    },
+    "Mango___Anthracnose": {
+      "cause_category": 0,
+      "cause_name": "Fungal",
+      "pathogen": "Colletotrichum gloeosporioides",
+      "description": "Dark brown to black irregular spots on leaves, tear-streak lesions on veins, black sunken spots on fruit.",
+      "spread": "Rain splash, wind, wet conditions",
+      "conditions": "Wet, humid conditions",
+      "treatment": "Copper-based fungicides, mancozeb, post-harvest hot water treatment",
+      "prevention": "Prune for open canopy, remove infected leaves, protective fungicide sprays"
+    },
+    "Mango___Bacterial Canker": {
+      "cause_category": 1,
+      "cause_name": "Bacterial",
+      "pathogen": "Xanthomonas citri pv. mangiferaeindicae",
+      "description": "Angular water-soaked lesions on leaves turning dark brown. Raised corky cankers on fruit.",
+      "spread": "Rain, wind, insects, infected tools",
+      "conditions": "Warm, humid weather",
+      "treatment": "Copper-based bactericides, prune and burn infected branches",
+      "prevention": "Disease-free nursery stock, avoid overhead irrigation, disinfect tools"
+    },
+    "Mango___Cutting Weevil": {
+      "cause_category": 3,
+      "cause_name": "Pest",
+      "pathogen": "Cryptorhynchus mangiferae",
+      "description": "Characteristic semi-circular cuts on leaf margins. Adults feed on leaves and cut edges.",
+      "spread": "Adult weevils",
+      "conditions": "Fruiting season",
+      "treatment": "Insecticides during flowering, collect fallen infected fruit",
+      "prevention": "Collect fallen fruit and leaves, use pheromone traps, maintain clean orchard"
+    },
+    "Mango___Die Back": {
+      "cause_category": 0,
+      "cause_name": "Fungal",
+      "pathogen": "Lasiodiplodia theobromae",
+      "description": "Progressive death of branches from tip backwards, bark cracking, gum exudation.",
+      "spread": "Enters through wounds, spread by rain and wind",
+      "conditions": "Stress periods (drought, waterlogging)",
+      "treatment": "Prune affected branches, fungicides (carbendazim + mancozeb), improve nutrition",
+      "prevention": "Avoid mechanical injury, maintain proper nutrition, protect pruning wounds"
+    },
+    "Mango___Gall Midge": {
+      "cause_category": 3,
+      "cause_name": "Pest",
+      "pathogen": "Procontarinia matteiana",
+      "description": "Small raised galls on leaf surfaces, premature leaf drop, leaf curling and distortion.",
+      "spread": "Small flies (Diptera: Cecidomyiidae)",
+      "conditions": "New flush periods",
+      "treatment": "Systemic insecticides at new flush, remove heavily infested leaves",
+      "prevention": "Monitor new flushes, prune for light penetration, encourage natural enemies"
+    },
+    "Mango___Powdery Mildew": {
+      "cause_category": 0,
+      "cause_name": "Fungal",
+      "pathogen": "Oidium mangiferae",
+      "description": "White powdery coating on leaves, flower panicles, and young fruit. Flowers drop prematurely.",
+      "spread": "Airborne spores",
+      "conditions": "Cool, dry weather with high humidity",
+      "treatment": "Sulfur-based fungicides, myclobutanil at panicle emergence",
+      "prevention": "Resistant varieties, prune for air circulation, avoid overhead irrigation"
+    },
+    "Mango___Sooty Mould": {
+      "cause_category": 0,
+      "cause_name": "Fungal",
+      "pathogen": "Capnodium spp.",
+      "description": "Black soot-like coating on leaves, stems, and fruit. Grows on honeydew from sap-sucking insects.",
+      "spread": "Fungal growth on insect honeydew",
+      "conditions": "Presence of scale, mealybugs, aphids, or whiteflies",
+      "treatment": "Control underlying pest infestation, wash with mild soap solution",
+      "prevention": "Control sap-sucking insects, use horticultural oil"
+    },
+    "Mango___Healthy": {
+      "cause_category": 4,
+      "cause_name": "Environmental",
+      "pathogen": "None",
+      "description": "Healthy mango tree with no visible disease symptoms.",
+      "spread": "N/A",
+      "conditions": "N/A",
+      "treatment": "No treatment needed.",
+      "prevention": "Regular monitoring, balanced nutrition, proper irrigation, pruning"
+    },
+    "Cotton___bacterial_blight": {
+      "cause_category": 1,
+      "cause_name": "Bacterial",
+      "pathogen": "Xanthomonas citri subsp. malvacearum",
+      "description": "Angular water-soaked spots on leaves turning dark brown. Black lesions on stems and bolls.",
+      "spread": "Rain splash, irrigation water, equipment",
+      "conditions": "Warm, humid weather",
+      "treatment": "Copper-based bactericides, remove infected plant debris",
+      "prevention": "Resistant varieties, treated seeds, crop rotation, avoid overhead irrigation"
+    },
+    "Cotton___curl_virus": {
+      "cause_category": 2,
+      "cause_name": "Viral",
+      "pathogen": "Cotton leaf curl virus (CLCuV)",
+      "description": "Vein thickening, upward or downward leaf curling, leaf enations, stunted growth.",
+      "spread": "Whitefly (Bemisia tabaci)",
+      "conditions": "High whitefly populations",
+      "treatment": "No cure. Control whiteflies with insecticides, remove infected plants",
+      "prevention": "Resistant varieties, reflective mulches, control weed hosts"
+    },
+    "Cotton___fussarium_wilt": {
+      "cause_category": 0,
+      "cause_name": "Fungal",
+      "pathogen": "Fusarium oxysporum f. sp. vasinfectum",
+      "description": "Yellowing and wilting on one side of plant, vascular discoloration, stunted growth, premature defoliation.",
+      "spread": "Soil-borne, enters through roots, persists in soil for years",
+      "conditions": "Warm soils, presence of root-knot nematodes",
+      "treatment": "No effective chemical treatment once infected. Soil fumigation, fungicides at planting",
+      "prevention": "Resistant varieties, rotate with non-hosts (corn, sorghum) for 3+ years"
+    },
+    "Cotton___healthy": {
+      "cause_category": 4,
+      "cause_name": "Environmental",
+      "pathogen": "None",
+      "description": "Healthy cotton plant with no visible disease symptoms.",
+      "spread": "N/A",
+      "conditions": "N/A",
+      "treatment": "No treatment needed.",
+      "prevention": "Regular monitoring, balanced fertilization, proper irrigation, IPM"
+    },
+    "Rice___Bacterialblight": {
+      "cause_category": 1,
+      "cause_name": "Bacterial",
+      "pathogen": "Xanthomonas oryzae pv. oryzae",
+      "description": "Water-soaked lesions along leaf veins turning yellow to grayish-white. Wilting and drying of leaves.",
+      "spread": "Rain splash, floodwater, contaminated tools",
+      "conditions": "Warm, wet weather, high nitrogen, deep water",
+      "treatment": "Copper-based bactericides, reduce nitrogen, drain fields",
+      "prevention": "Resistant varieties, balanced fertilization, avoid wounding plants"
+    },
+    "Rice___Brownspot": {
+      "cause_category": 0,
+      "cause_name": "Fungal",
+      "pathogen": "Cochliobolus miyabeanus",
+      "description": "Small, circular brown spots with gray centres on leaves. Spots may merge causing leaf blight.",
+      "spread": "Airborne spores, infected seed, crop residue",
+      "conditions": "Nutrient-deficient soils, drought stress",
+      "treatment": "Fungicides (mancozeb, propiconazole), balanced fertilization",
+      "prevention": "Resistant varieties, proper nutrition, disease-free seed"
+    },
+    "Rice___Leafsmut": {
+      "cause_category": 0,
+      "cause_name": "Fungal",
+      "pathogen": "Entyloma oryzae",
+      "description": "Small, black, slightly raised spots on leaves. Affects late-season rice, usually minor damage.",
+      "spread": "Airborne spores, infected plant debris",
+      "conditions": "Cool, wet weather during grain filling",
+      "treatment": "Usually not required. Fungicides if severe (mancozeb, tricyclazole)",
+      "prevention": "Resistant varieties, avoid excessive nitrogen, field sanitation"
+    },
+    "Wheat___Aphid": {
+      "cause_category": 3,
+      "cause_name": "Pest",
+      "pathogen": "Various aphid species (Sitobion avenae, Rhopalosiphum padi)",
+      "description": "Small soft-bodied insects on leaves, stems, and heads. Cause yellowing, stunting, and sooty mold from honeydew.",
+      "spread": "Wind-borne, winged adults",
+      "conditions": "Moderate temperatures, lush growth",
+      "treatment": "Insecticides (imidacloprid, lambda-cyhalothrin), natural predators",
+      "prevention": "Resistant varieties, avoid excessive nitrogen, conserve beneficial insects"
+    },
+    "Wheat___Black Rust": {
+      "cause_category": 0,
+      "cause_name": "Fungal",
+      "pathogen": "Puccinia graminis f. sp. tritici",
+      "description": "Large, reddish-brown pustules on stems and leaves turning black as spores age. Severely reduces yield.",
+      "spread": "Wind-borne spores over long distances",
+      "conditions": "Moderate temperatures (15-25°C), wet conditions",
+      "treatment": "Fungicides (triazoles, strobilurins), early application critical",
+      "prevention": "Resistant varieties with Sr genes, early planting, remove volunteer wheat"
+    },
+    "Wheat___Blast": {
+      "cause_category": 0,
+      "cause_name": "Fungal",
+      "pathogen": "Magnaporthe oryzae Triticum pathotype",
+      "description": "Bleached, blighted heads with dark point of infection. Diamond-shaped lesions on leaves with gray centres.",
+      "spread": "Airborne spores, infected seed, crop residue",
+      "conditions": "Warm, humid weather during heading",
+      "treatment": "Fungicides (triazoles, mancozeb) at heading stage",
+      "prevention": "Resistant varieties, avoid late planting, seed treatment, crop rotation"
+    },
+    "Wheat___Brown Rust": {
+      "cause_category": 0,
+      "cause_name": "Fungal",
+      "pathogen": "Puccinia triticina",
+      "description": "Small, circular orange-brown pustules scattered on leaves. Most common wheat rust worldwide.",
+      "spread": "Wind-borne spores",
+      "conditions": "Moderate temperatures (15-22°C), high humidity",
+      "treatment": "Fungicides (triazoles, strobilurins), genetic resistance",
+      "prevention": "Resistant varieties with Lr genes, crop rotation, reduce volunteer wheat"
+    },
+    "Wheat___Common Root Rot": {
+      "cause_category": 0,
+      "cause_name": "Fungal",
+      "pathogen": "Bipolaris sorokiniana / Fusarium spp.",
+      "description": "Brown discoloration of roots and subcrown internodes, stunted growth, whiteheads, reduced tillering.",
+      "spread": "Soil-borne, infected seed, crop residue",
+      "conditions": "Dry soils, nutrient stress, continuous wheat",
+      "treatment": "Seed treatment fungicides, improve soil fertility",
+      "prevention": "Crop rotation (2+ years), resistant varieties, proper seeding depth"
+    },
+    "Wheat___Fusarium Head Blight": {
+      "cause_category": 0,
+      "cause_name": "Fungal",
+      "pathogen": "Fusarium graminearum",
+      "description": "Premature bleaching of individual or groups of spikelets. Pinkish-orange spore masses on infected heads.",
+      "spread": "Airborne spores during flowering, infected crop residue",
+      "conditions": "Warm, wet weather during flowering",
+      "treatment": "Fungicides (triazoles) at early flowering (Feekes 10.5.1)",
+      "prevention": "Resistant varieties, crop rotation with non-cereals, tillage to bury residue"
+    },
+    "Wheat___Healthy": {
+      "cause_category": 4,
+      "cause_name": "Environmental",
+      "pathogen": "None",
+      "description": "Healthy wheat plant with no visible disease symptoms.",
+      "spread": "N/A",
+      "conditions": "N/A",
+      "treatment": "No treatment needed.",
+      "prevention": "Proper variety selection, balanced fertility, integrated disease management"
+    },
+    "Wheat___Leaf Blight": {
+      "cause_category": 0,
+      "cause_name": "Fungal",
+      "pathogen": "Alternaria triticina / Bipolaris sorokiniana",
+      "description": "Dark brown oval to elongated spots on leaves with yellow halos. Spots coalesce causing leaf blighting.",
+      "spread": "Airborne spores, rain splash, infected seed",
+      "conditions": "Warm, wet weather",
+      "treatment": "Fungicides (propiconazole, tebuconazole) at flag leaf emergence",
+      "prevention": "Resistant varieties, seed treatment, crop rotation, balanced nutrition"
+    }
+  },
+  "cause_categories": {
+    "0": "Fungal",
+    "1": "Bacterial",
+    "2": "Viral",
+    "3": "Pest",
+    "4": "Environmental Stress"
+  },
+  "severity_levels": {
+    "0": "Healthy",
+    "1": "Mild",
+    "2": "Moderate",
+    "3": "Severe"
+  }
+}

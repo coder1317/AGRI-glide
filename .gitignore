@@ -1,0 +1,16 @@
+# Python bytecode / caches
+__pycache__/
+*.pyc
+*.pyo
+
+# Local tooling / git metadata
+.opencode/
+.git/
+
+# Logs
+*.log
+
+# Local environment / credential files
+.env
+.env.*
+credentials.json

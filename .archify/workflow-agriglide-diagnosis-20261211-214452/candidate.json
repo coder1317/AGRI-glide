@@ -1,0 +1,53 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "AGRI-GLIDE - Diagnosis Decision Workflow",
+    "output": ".archify/workflow-agriglide-diagnosis-20261211-214452/agriglide-diagnosis-workflow.html",
+    "quality_profile": "showcase",
+    "locale": "en"
+  },
+  "lanes": [
+    { "id": "user", "label": "User / Capture" },
+    { "id": "evidence", "label": "Reference Data" },
+    { "id": "pipeline", "label": "Inference Pipeline" },
+    { "id": "outcomes", "label": "Decision Outcome", "variant": "exception" }
+  ],
+  "phases": [
+    { "id": "intake", "label": "Intake", "fromCol": 0, "toCol": 1 },
+    { "id": "diagnose", "label": "Two-expert diagnosis", "fromCol": 2, "toCol": 3, "variant": "emphasis" },
+    { "id": "decide", "label": "Decide + report", "fromCol": 4, "toCol": 5, "variant": "dashed" }
+  ],
+  "mainPath": ["photo", "gate", "agrinet", "deviation", "fusion", "result"],
+  "nodes": [
+    { "id": "photo", "lane": "user", "col": 0, "type": "external", "label": "Leaf Photo", "sublabel": "phone or drone frame", "width": 132 },
+    { "id": "gate", "lane": "pipeline", "col": 1, "type": "backend", "label": "Quality Gate", "sublabel": "leaf-likeness + blur", "width": 132 },
+    { "id": "agrinet", "lane": "pipeline", "col": 2, "type": "backend", "label": "AGRI-Net", "sublabel": "crop + condition candidates", "width": 132 },
+    { "id": "deviation", "lane": "pipeline", "col": 3, "type": "backend", "label": "Deviation Engine", "sublabel": "26 to 78-dim vector", "width": 132 },
+    { "id": "fusion", "lane": "pipeline", "col": 4, "type": "security", "label": "Fusion", "sublabel": "confirm / revise / abstain", "width": 132 },
+    { "id": "result", "lane": "user", "col": 5, "type": "frontend", "label": "API Response", "sublabel": "status + crop + condition", "width": 132 },
+    { "id": "unknown", "lane": "outcomes", "col": 1, "type": "security", "label": "Unknown", "sublabel": "reject with a reason", "width": 132 },
+    { "id": "partial", "lane": "outcomes", "col": 4, "type": "backend", "label": "Partial", "sublabel": "crop known, condition unclear", "width": 132 },
+    { "id": "accepted", "lane": "outcomes", "col": 5, "type": "backend", "label": "Accepted", "sublabel": "diagnosis + guidance", "width": 132 },
+    { "id": "baselines", "lane": "evidence", "col": 3, "type": "database", "label": "Healthy Baselines", "sublabel": "per-crop reference profile", "width": 132 },
+    { "id": "kb", "lane": "evidence", "col": 5, "type": "database", "label": "Disease KB", "sublabel": "61 diseases", "width": 132 }
+  ],
+  "edges": [
+    { "id": "upload", "from": "photo", "to": "gate", "variant": "default" },
+    { "id": "quality-reject", "from": "gate", "to": "unknown", "label": "non-leaf / blurry", "variant": "security", "role": "error" },
+    { "id": "pass", "from": "gate", "to": "agrinet", "variant": "default" },
+    { "id": "candidates", "from": "agrinet", "to": "deviation", "variant": "default" },
+    { "id": "read-baseline", "from": "deviation", "to": "baselines", "label": "compare to healthy", "variant": "dashed", "role": "branch" },
+    { "id": "vector", "from": "deviation", "to": "fusion", "variant": "default" },
+    { "id": "abstain", "from": "fusion", "to": "unknown", "label": "thin evidence", "variant": "dashed", "role": "branch" },
+    { "id": "partial-state", "from": "fusion", "to": "partial", "label": "crop only", "variant": "dashed", "role": "branch" },
+    { "id": "accepted-state", "from": "fusion", "to": "accepted", "label": "both agree", "variant": "emphasis", "role": "branch" },
+    { "id": "report", "from": "fusion", "to": "result", "label": "structured output", "variant": "emphasis", "role": "main" },
+    { "id": "guidance", "from": "kb", "to": "result", "label": "treatment guidance", "variant": "dashed", "role": "branch", "fromSide": "right", "toSide": "right" }
+  ],
+  "cards": [
+    { "dot": "cyan", "title": "Explicit abstention", "items": ["Quality gate rejects non-leaf or blurry input", "Fusion can abstain when evidence is thin"] },
+    { "dot": "emerald", "title": "Two sources of evidence", "items": ["AGRI-Net proposes crop and condition", "Deviation engine measures against healthy baselines"] },
+    { "dot": "amber", "title": "Target contract", "items": ["accepted / partial / unknown is the v2 API contract", "The current prototype runs the v1 pipeline"] }
+  ]
+}

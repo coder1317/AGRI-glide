@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "72176a83-baf8-4e5c-ac20-55bbcae91066",
+  "status": "current",
+  "command": "deliver",
+  "type": "workflow",
+  "input": "/home/hari/AGRI_GLIDE_REBUILT/.archify/workflow-agriglide-diagnosis-20261211-214452/candidate.json",
+  "output": "/home/hari/AGRI_GLIDE_REBUILT/.archify/workflow-agriglide-diagnosis-20261211-214452/agriglide-diagnosis-workflow.html",
+  "specification": {
+    "sha256": "3a17e659712e69a54d024ac9ac54838c80ed15539fdf6b55a86bf5bed31d8d57",
+    "bytes": 4369
+  },
+  "artifact": {
+    "sha256": "3a8e289fbaf09d504f2ad2b78167a6e2b29429e78bb20885ea11123950c5968e",
+    "bytes": 763541
+  }
+}

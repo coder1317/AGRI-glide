@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "99b277d7-fec5-4e19-a879-e3384ba10154",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "/home/hari/AGRI_GLIDE_REBUILT/.archify/architecture-agriglide-edge-20261211-214452/candidate.json",
+  "output": "/home/hari/AGRI_GLIDE_REBUILT/.archify/architecture-agriglide-edge-20261211-214452/agriglide-edge-architecture.html",
+  "specification": {
+    "sha256": "b05f8225f139614e846a9082d1e57f058c4479e9c12ce84087eacd5397647f4b",
+    "bytes": 3196
+  },
+  "artifact": {
+    "sha256": "e30ed99e15a717d36c6b295abec2a92ad1012035f139c2bc11d842e934ab46ab",
+    "bytes": 761643
+  }
+}

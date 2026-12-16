@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "AGRI-GLIDE - Edge Diagnosis Architecture",
+    "output": ".archify/architecture-agriglide-edge-20261211-214452/agriglide-edge-architecture.html",
+    "quality_profile": "showcase",
+    "locale": "en"
+  },
+  "components": [
+    { "id": "frame", "type": "external", "label": "Leaf / drone frame", "sublabel": "224x224 RGB", "pos": [40, 300], "size": [140, 64] },
+    { "id": "gate", "type": "backend", "label": "Quality Gate", "sublabel": "leaf-likeness + blur", "pos": [240, 300], "size": [140, 64] },
+    { "id": "agrinet", "type": "backend", "label": "AGRI-Net CNN", "sublabel": "custom, from scratch", "tag": "~5.6M params", "pos": [460, 300], "size": [140, 64] },
+    { "id": "deviation", "type": "backend", "label": "Deviation Engine", "sublabel": "26 to 78-dim vector", "pos": [690, 300], "size": [140, 64] },
+    { "id": "fusion", "type": "security", "label": "Fusion Gate", "sublabel": "confirm / revise / abstain", "pos": [925, 300], "size": [150, 64] },
+    { "id": "response", "type": "frontend", "label": "API Response", "sublabel": "crop + condition + confidence", "pos": [1155, 300], "size": [160, 64] },
+    { "id": "reject", "type": "external", "label": "Unknown / Rejected", "sublabel": "reason + next action", "pos": [240, 150], "size": [140, 60] },
+    { "id": "baselines", "type": "database", "label": "Crop Baselines", "sublabel": "15 of 18 crops", "pos": [690, 460], "size": [140, 60] },
+    { "id": "kb", "type": "database", "label": "Disease Knowledge Base", "sublabel": "61 diseases", "pos": [1150, 460], "size": [170, 60] }
+  ],
+  "boundaries": [
+    { "kind": "region", "label": "Edge-capable inference runtime (Raspberry Pi 5 target)", "wraps": ["gate", "agrinet", "deviation", "fusion"], "pad": 18 }
+  ],
+  "connections": [
+    { "id": "upload", "from": "frame", "to": "gate", "label": "upload" },
+    { "id": "reject-path", "from": "gate", "to": "reject", "label": "non-leaf / low quality", "variant": "dashed", "fromSide": "top", "toSide": "bottom" },
+    { "id": "accepted-path", "from": "gate", "to": "agrinet", "label": "accepted" },
+    { "id": "candidates", "from": "agrinet", "to": "deviation", "label": "candidates" },
+    { "id": "read-baseline", "from": "deviation", "to": "baselines", "label": "read baseline", "fromSide": "bottom", "toSide": "top" },
+    { "id": "vector", "from": "deviation", "to": "fusion", "label": "78-dim vector" },
+    { "id": "decision", "from": "fusion", "to": "response", "label": "decision" },
+    { "id": "guidance", "from": "kb", "to": "response", "label": "treatment guidance", "variant": "dashed", "fromSide": "top", "toSide": "bottom" }
+  ],
+  "cards": [
+    { "dot": "cyan", "title": "Two experts", "items": ["AGRI-Net reads disease patterns from the image", "Deviation engine measures 26 physical leaf properties"] },
+    { "dot": "emerald", "title": "Decision layer", "items": ["Fusion confirms, revises, or abstains", "Unknown is an explicit outcome, not an error"] },
+    { "dot": "amber", "title": "Honest scope", "items": ["ONNX export path exists for edge deployment", "INT8 / Pi 5 latency is a target, not yet measured"] }
+  ]
+}

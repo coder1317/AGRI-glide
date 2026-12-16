@@ -1,0 +1,33 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>AGRI-GLIDE Rebuilt</title>
+<style>body{font-family:sans-serif;max-width:720px;margin:40px auto;padding:0 20px}
+#drop{border:2px dashed #888;padding:40px;text-align:center;border-radius:10px}
+#status{padding:8px;margin:10px 0;border-radius:6px}
+.loaded{background:#d4edda}.unloaded{background:#f8d7da}
+#result{white-space:pre-wrap;background:#f4f4f4;padding:12px;border-radius:6px;margin-top:12px}
+</style></head><body>
+<h1>AGRI-GLIDE (rebuilt)</h1>
+<div id="status" class="__STATUS__">Model: __STATUS__</div>
+<div id="drop">Drop an image here or <input type="file" id="f" accept="image/*"></div>
+<div id="result"></div>
+<script>
+const drop=document.getElementById('drop'), res=document.getElementById('result');
+async function send(file){
+  res.textContent='Predicting...';
+  let attempt=0;
+  while(attempt<3){
+    try{
+      const fd=new FormData(); fd.append('file',file);
+      const r=await fetch('/api/predict',{method:'POST',body:fd});
+      if(!r.ok){ throw new Error('HTTP '+r.status); }
+      const j=await r.json();
+      res.textContent=JSON.stringify(j,null,2);
+      return;
+    }catch(e){ attempt++; await new Promise(x=>setTimeout(x,500*attempt)); }
+  }
+  res.textContent='Failed after retries: '+e;
+}
+document.getElementById('f').addEventListener('change',e=>{ if(e.target.files[0]) send(e.target.files[0]); });
+drop.addEventListener('dragover',e=>{e.preventDefault();});
+drop.addEventListener('drop',e=>{e.preventDefault(); if(e.dataTransfer.files[0]) send(e.dataTransfer.files[0]);});
+</script></body></html><|end|><|start|>write to=assistant<|channel|>analysis<|message|>Now export/onnx.<|end|><|start|> fileList <|constrain|>xml<|message|><rfl:parameter name="path">
+/home/hari/AGRI_GLIDE_REBUILT/export/onnx.py
