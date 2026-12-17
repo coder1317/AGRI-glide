@@ -11,6 +11,8 @@ import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from config import Config
+from data.transforms import PAIRED_VERSION
+from data.manifest import validate_norm
 from models.hybrid import HybridModel
 from models.deviation import FEATURE_VERSION
 
@@ -45,8 +47,10 @@ def export_onnx(checkpoint=None, output=None, extra_batches=()):
     labels = json.loads(Path(Config.LABEL_MAP).read_text())
     state = torch.load(checkpoint, map_location="cpu", weights_only=True)
     if state.get("quick_test") or ("features" in state and
-            (state["features"] != FEATURE_VERSION or state.get("label_map") != labels)):
+            (state["features"] not in (FEATURE_VERSION, PAIRED_VERSION) or state.get("label_map") != labels)):
         raise ValueError("Smoke or incompatible checkpoint")
+    if state.get("features") == PAIRED_VERSION:
+        validate_norm(state["normalization"])
     model = HybridModel(len(labels), width_mult=Config.WIDTH_MULT)
     model.load_state_dict(state["model_state_dict"])
     model.eval()
@@ -70,7 +74,7 @@ def export_onnx(checkpoint=None, output=None, extra_batches=()):
         maxima = verify(model, candidate, batches + list(extra_batches))
         metadata = dict(checkpoint_sha256=hashlib.sha256(checkpoint.read_bytes()).hexdigest(),
                         features=state.get("features","legacy-known-crop"), label_map=labels,
-                        max_absolute_error=maxima, rtol=1e-4, atol=1e-5, experimental=True)
+                        normalization=state.get("normalization"), max_absolute_error=maxima, rtol=1e-4, atol=1e-5, experimental=True)
         with Path(str(output)+".json").open("x") as f:
             json.dump(metadata, f, indent=2)
         output.hardlink_to(candidate)

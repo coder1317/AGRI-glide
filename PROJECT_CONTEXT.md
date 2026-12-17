@@ -1862,4 +1862,69 @@ warnings (Starlette alias and ONNX shared batch axis).
 
 ---
 
+# 37. Dataset integrity and reconstruction milestone 2026-12-17
+
+Continue on agrinet-stabilization. The [v1 audit and runbook](dataset_manifests/v1/README.md)
+supersedes the proposed split work in section 36. No original files were
+moved or removed. All 13 previously present artifacts passed checksum checks.
+
+- 86,540 original rows. 59,202 training, 12,693 validation and 12,681 reserved
+  test examples remain across 46,058 split groups. All 61 labels are represented.
+- 1,665 same-label copies excluded. All 111 conflicting hashes (237 rows)
+  and 62 further related rows quarantined in 132 wheat groups. Keep them
+  out of model development until authoritative labels are obtained.
+- No verified overlap between active partitions. This is internal validation
+  only. Check the rice BLAST naming discrepancy, wheat labels and provenance
+  with source owners. More crop-independent field data is needed, especially
+  where very few capture groups remain. The five local sources have disjoint
+  class coverage, preventing a valid same-label whole-source holdout.
+
+## Paired preprocessing and feature audit
+
+Use --manifest dataset_manifests/v1 for rgb-paired-v3. The image and numeric
+branches share a single RGB crop and any train-only flips. The image tensor
+is normalized with training-only RGB moments carried by the checkpoint and
+export metadata. The numeric branch sees unnormalized uint8 RGB pixels
+from that same crop. At inference v2 and historical checkpoints retain
+their own contracts. Do not interchange feature versions.
+
+The measured vector remains [B,78] → 256 → 256 → 128 → 64. Indices 0–8
+measure HSV and LAB color, 11 is excess green, 13–14 are RGB green/red
+indices, 16–20 are GLCM texture, 21–22 are LBP texture and 23–25 describe
+thresholded low-excess-green regions. These are heuristic lesion proxies.
+Indices 9, 10, 12 and 15 are disabled. Slots 26–77 are padding. In total
+22 measurements vary and 56 slots are constant zero. No healthy reference,
+missingness flag, CDI or baseline deviation is used. No baseline was fitted.
+The original crop-specific deviation engine remains separate.
+
+On 1,952 training images all features were finite. Correlations included
+value/lightness 0.995, average/peak hue 0.948 and RGB NDI/red-green ratio
+−0.926. The count proxy saturated at one on 460 images. Review redundancy,
+clipping, foreground masking and lighting effects before interpreting them.
+No benefit from the numerical branch has yet been established.
+
+## Engineering verification
+
+- Local .venv and .python-runtime use Python 3.12.14 with 48 locked packages.
+  CPU PyTorch 2.14.0, oneDNN available. Intel i5-1145G7, four cores and eight
+  threads, 7 GiB visible RAM, Iris Xe graphics, no CUDA or XPU acceleration.
+- All original 25 tests passed before integration. Final suite passed 37
+  tests with one ONNX axis-name warning. No ARM64 or camera test performed.
+- Two-thread CPU repeats diverged after the first optimizer update despite
+  identical inputs. Smoke mode now uses deterministic operations, one thread,
+  batch four and zero workers. Two repeats of 32 training and 32 validation
+  examples per phase matched exactly in metrics and measured weight changes.
+  Both branches had nonzero gradients and unchanged validation weights.
+  All four checkpoint files loaded in each run. Only temporary smoke weights
+  were generated. No full model training or final test scoring occurred.
+- Short-run projection at these settings is about 3.3 hours per epoch with
+  validation, roughly 99 hours for 30 epochs before early stopping. This
+  estimate excludes setup, sustained thermal effects and checkpoint I/O.
+  Other batch sizes, workers, hardware and thread counts require benchmarking.
+
+Next review label provenance and augmentation families, then verify a tiny
+clean-subset overfit and design matched ablations before full retraining.
+
+---
+
 END OF PROJECT CONTEXT

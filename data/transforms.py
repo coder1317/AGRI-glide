@@ -1,26 +1,46 @@
-"""Transforms implemented with numpy/cv2 to avoid PIL/torchvision dependency."""
-import numpy as np, cv2, torch
+"""Versioned RGB preprocessing, with one shared crop for both v3 branches."""
+import cv2
+import numpy as np
+import torch
 
-def _base(img_rgb):
-    img = cv2.resize(img_rgb, (256,256)).astype(np.float32)/255.0
-    left=(256-224)//2; top=(256-224)//2
-    img=img[top:top+224, left:left+224]
-    mean=np.array([0.485,0.456,0.406]); std=np.array([0.229,0.224,0.225])
-    img=(img-mean)/std
-    return torch.from_numpy(img.transpose(2,0,1)).float()
+PAIRED_VERSION = "rgb-paired-v3"
+LEGACY_NORM = dict(mean=[.485,.456,.406], std=[.229,.224,.225])
+
+
+def crop_rgb(img):
+    return cv2.resize(np.asarray(img), (256,256))[16:240,16:240].copy()
+
+
+def normalize(img, norm):
+    x = img.astype(np.float32)/255.0
+    x = (x-np.asarray(norm["mean"]))/np.asarray(norm["std"])
+    return torch.from_numpy(x.transpose(2,0,1)).float()
+
+
+def augment(img):
+    if np.random.rand() < .5:
+        img = np.fliplr(img)
+    if np.random.rand() < .2:
+        img = np.flipud(img)
+    return np.ascontiguousarray(img)
+
+
+def paired_crop(img, training):
+    crop = crop_rgb(img)
+    return augment(crop) if training else crop
+
+
+def _train(img):
+    return normalize(crop_rgb(augment(np.asarray(img))), LEGACY_NORM)
+
+
+def _val(img):
+    return normalize(crop_rgb(img), LEGACY_NORM)
+
 
 def get_train_transform():
-    def fn(img):
-        # img: PIL or ndarray
-        arr = np.array(img) if not isinstance(img,np.ndarray) else img
-        # simple augments via cv2/numpy
-        if np.random.rand()<0.5: arr=np.fliplr(arr).copy()
-        if np.random.rand()<0.2: arr=np.flipud(arr).copy()
-        return _base(arr)
-    return fn
+    return _train
+
 
 def get_val_transform():
-    def fn(img):
-        arr = np.array(img) if not isinstance(img,np.ndarray) else img
-        return _base(arr)
-    return fn
+    return _val

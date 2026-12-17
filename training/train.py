@@ -8,13 +8,14 @@ import time
 from pathlib import Path
 
 import torch
+import cv2
 from torch.utils.data import DataLoader
 from tqdm import tqdm
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from config import Config
 from data.dataset import HybridDataset
-from data.transforms import get_train_transform, get_val_transform
+from data.transforms import PAIRED_VERSION, get_train_transform, get_val_transform
 from models.deviation import FEATURE_VERSION
 from models.hybrid import HybridModel
 from scripts.audit_dataset import audit
@@ -65,16 +66,31 @@ def run_epoch(model, loader, criterion, device, optimizer=None, scheduler=None):
     return loss_sum / total, correct / total
 
 
-def main(quick_test=False, epochs=None):
+def main(quick_test=False, epochs=None, manifest=None):
+    cv2.setNumThreads(1)
+    if quick_test:
+        # Local CPU repeats diverged after one optimizer step with two threads.
+        torch.set_num_threads(1)
+        torch.use_deterministic_algorithms(True)
     set_seed(42)
     cfg = Config()
+    if quick_test:
+        cfg.BATCH_SIZE = 4
+        cfg.NUM_WORKERS = 0
     labels = json.loads(Path(cfg.LABEL_MAP).read_text())
     if epochs is not None and epochs < 1:
         raise ValueError("Expected positive epochs per phase")
-    if not quick_test and not audit(cfg.DATA_DIR, labels)["clean"]:
-        raise ValueError("Dataset failed validation. Run python -m scripts.audit_dataset for details.")
-    train = HybridDataset(cfg.DATA_DIR, "train", get_train_transform(), labels)
-    val = HybridDataset(cfg.DATA_DIR, "val", get_val_transform(), labels)
+    if manifest:
+        if not quick_test:
+            from scripts.check_manifest import check
+            check(Path(manifest))
+        train = HybridDataset.from_manifest(cfg.DATA_DIR, manifest, "train", labels)
+        val = HybridDataset.from_manifest(cfg.DATA_DIR, manifest, "validation", labels)
+    else:
+        if not quick_test and not audit(cfg.DATA_DIR, labels)["clean"]:
+            raise ValueError("Dataset failed validation. Run python -m scripts.audit_dataset for details.")
+        train = HybridDataset(cfg.DATA_DIR, "train", get_train_transform(), labels)
+        val = HybridDataset(cfg.DATA_DIR, "val", get_val_transform(), labels)
     if quick_test:
         # An engineering smoke check only. Never evaluate the held-out test set here.
         for dataset in (train, val):
@@ -114,7 +130,8 @@ def main(quick_test=False, epochs=None):
                 f.flush()
                 state = dict(epoch=epoch, phase=phase, val_acc=acc, seed=42, quick_test=quick_test,
                              model_state_dict=model.state_dict(), label_map=labels,
-                             features=FEATURE_VERSION, tasks=["disease"])
+                             features=PAIRED_VERSION if manifest else FEATURE_VERSION,
+                             normalization=train.norm, tasks=["disease"])
                 paths = ["latest.pth"]
                 stale += 1
                 if acc > phase_best:
@@ -133,6 +150,7 @@ def main(quick_test=False, epochs=None):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
+    parser.add_argument("--manifest", type=Path, help="Validated dataset manifest directory")
     parser.add_argument("--quick_test", action="store_true")
     parser.add_argument("--epochs", type=int, help="Epochs per phase")
     main(**vars(parser.parse_args()))

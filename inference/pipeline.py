@@ -1,7 +1,8 @@
 import os, sys, json, time, numpy as np, torch
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from config import Config
-from data.transforms import get_val_transform
+from data.transforms import PAIRED_VERSION, get_val_transform, paired_crop, normalize
+from data.manifest import validate_norm
 from models.deviation import FEATURE_VERSION, measured_features
 from models import HybridModel, DeviationEngine
 from inference.gate import is_likely_leaf, apply_gate
@@ -29,9 +30,13 @@ class InferencePipeline:
                 with open(self.cfg.KB_PATH) as f: self.kb=json.load(f)
             ckpt = torch.load(self.checkpoint, map_location="cpu", weights_only=True)
             self.legacy = "features" not in ckpt
+            self.version = ckpt.get("features", "legacy-known-crop")
+            if self.version == PAIRED_VERSION:
+                self.norm = ckpt["normalization"]
+                validate_norm(self.norm)
             if self.legacy:
                 self.engine = DeviationEngine(self.cfg.BASELINES)
-            elif (ckpt["features"] != FEATURE_VERSION or
+            elif (self.version not in (FEATURE_VERSION,PAIRED_VERSION) or
                   ckpt.get("label_map") != {v:k for k,v in self.label_map.items()}):
                 raise ValueError("Incompatible feature version or labels")
             if ckpt.get("quick_test"):
@@ -79,7 +84,12 @@ class InferencePipeline:
             if not ok:
                 return {"success": True, "accepted": False, "quality_reasons": reasons,
                         "gate": apply_gate({}, leaf_ok=False, quality_reasons=reasons)}
-            x = self._preprocess_array(img).unsqueeze(0).to(self.device)
+            if self.version == PAIRED_VERSION:
+                img = paired_crop(img, False)
+                visual = normalize(img, self.norm)
+            else:
+                visual = self._preprocess_array(img)
+            x = visual.unsqueeze(0).to(self.device)
             prepared = time.perf_counter()
             if self.legacy:
                 vec = self.engine.features(img, crop)
@@ -100,7 +110,7 @@ class InferencePipeline:
         gate = apply_gate({"disease_conf": top[0]["confidence"]})
         result = dict(success=True, accepted=gate["status"] == "OK", gate=gate,
                       green_fraction=round(gf, 4), is_likely_leaf=True, quality_reasons=reasons,
-                      features="legacy-known-crop" if self.legacy else FEATURE_VERSION,
+                      features=self.version,
                       experimental=True)
         if result["accepted"]:
             result.update(disease=top[0]["disease"], disease_conf=top[0]["confidence"], top5=top)

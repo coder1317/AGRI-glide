@@ -730,6 +730,8 @@ validation status.
 
 # Dataset Configuration
 
+Use the [v1 manifest, audit results and setup instructions](dataset_manifests/v1/README.md) for reconstructed splits and paired RGB preprocessing. The folder-based workflow below describes the older data layout.
+
 The training pipeline supports a directory-based dataset structure.
 
 ```text
@@ -769,7 +771,7 @@ SHA-256 overlaps, conflicting labels and unreadable images. A nonzero exit
 blocks ordinary training. Exact hashes cannot detect all augmented relatives.
 Review source grouping separately. Do not edit the original split in place.
 
-New runs use disease-only supervision and the crop-independent
+Folder-based runs use disease-only supervision and the crop-independent
 `rgb-measured-v2` input described in PROJECT_CONTEXT.md. Each run gets
 a fresh directory under `artifacts/runs`. The isolated `--quick_test` mode
 bypasses the audit for debugging only. Its checkpoints cannot be served.

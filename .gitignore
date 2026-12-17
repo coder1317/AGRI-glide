@@ -19,3 +19,9 @@ artifacts/runs/
 artifacts/exports/
 dataset/
 :memory:.ses
+
+.venv/
+.python-runtime/
+.dataset-cache/
+dataset_manifests/*
+!dataset_manifests/v1/
