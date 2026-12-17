@@ -1,8 +1,10 @@
 import os
 
+IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".bmp"}
+
 class Config:
     ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    DATA_DIR = os.getenv("AGRIGLIDE_DATA_DIR", "/home/hari/AGRI_GLIDE_1-main/AGRI_GLIDE_1-main/dataset/combined")
+    DATA_DIR = os.getenv("AGRIGLIDE_DATA_DIR", os.path.join(ROOT, "dataset", "combined"))
     OUTPUT_DIR = os.path.join(ROOT, "artifacts")
     MODELS_DIR = os.path.join(ROOT, "artifacts", "models")
     LABEL_MAP = os.path.join(ROOT, "artifacts", "models", "label_map.json")

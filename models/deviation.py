@@ -59,7 +59,23 @@ def extract_26_params(img_rgb):
                    F16,F17,F18,F19,F20,F21,F22,F23,F24,F25], dtype=np.float32)
     return np.clip(fv,0.0,1.0)
 
+# New runs use measured features only. Reserved slots are padding, never
+# interpreted as healthy references or passed to the deviation calculation.
+FEATURE_VERSION = "rgb-measured-v2"
+
+
+def measured_features(img_rgb):
+    raw = extract_26_params(img_rgb)
+    if raw.shape != (26,) or not np.isfinite(raw).all():
+        raise ValueError("Invalid RGB measurements")
+    return np.pad(raw, (0, 52))
+
+
 def build_78_vector(raw, baseline):
+    if raw.shape != (26,) or baseline.shape != (26,) or not (
+        np.isfinite(raw).all() and np.isfinite(baseline).all()
+    ):
+        raise ValueError("Expected finite 26-element measurements and baseline")
     raw = raw.copy()
     raw[9]  = float(np.abs(raw[7]-baseline[7]))
     raw[10] = float(np.abs(raw[8]-baseline[8]))
@@ -85,19 +101,18 @@ class DeviationEngine:
     def __init__(self, baseline_path):
         with open(baseline_path) as f: data=json.load(f)
         self.baselines = {k:np.array(v,dtype=np.float32) for k,v in data["baselines"].items()}
-        self._fallback = np.zeros(26,dtype=np.float32)
     def get_baseline(self, crop_type):
-        key = crop_type.lower().strip()
-        if key not in self.baselines:
-            # try partial match
-            for k in self.baselines:
-                if k in key or key in k: return self.baselines[k]
-            return self._fallback
+        key = (crop_type or "").strip().lower()
+        if not key or key not in self.baselines:
+            raise ValueError("An independently known crop with a stored baseline is required")
         return self.baselines[key]
-    def process(self, img_rgb, crop_type="unknown"):
-        raw = extract_26_params(img_rgb)
+    def features(self, img_rgb, crop_type):
         baseline = self.get_baseline(crop_type)
-        vec78 = build_78_vector(raw, baseline)
+        return build_78_vector(extract_26_params(img_rgb), baseline)
+
+    def process(self, img_rgb, crop_type="unknown"):
+        vec78 = self.features(img_rgb, crop_type)
+        baseline = vec78[26:52]
         health = compute_health_score(vec78[:26])
         sig = generate_signature(vec78[:26], baseline)
         return vec78, health, sig
