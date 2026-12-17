@@ -6,15 +6,15 @@ PY = os.environ.get("PY", "python3")
 def main():
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     print("== Running tests ==")
-    for f in ["tests/test_deviation.py","tests/test_gate.py","tests/test_model.py","tests/test_preprocess.py","tests/test_server.py"]:
-        print(f"--- {f} ---")
-        subprocess.run([PY, f], cwd=root)
+    subprocess.run([PY, "-m", "pytest", "-q"], cwd=root, check=True)
     print("== Smoke inference ==")
     from inference.pipeline import InferencePipeline
     p = InferencePipeline()
     print("model_loaded:", p.loaded, p.load_error)
-    img = np.zeros((64,64,3), dtype=np.uint8); img[:,:,1]=200
-    r = p.predict(img)
+    img = np.zeros((64,64,3), dtype=np.uint8); img[:,:,1]=np.random.default_rng(42).integers(90,220,(64,64))
+    r = p.predict(img, crop="tomato")
+    if not r.get("success"):
+        raise RuntimeError(r.get("error"))
     print("success:", r.get("success"))
     print("gate:", r.get("gate"))
     print("disease:", r.get("disease"), r.get("disease_conf"))

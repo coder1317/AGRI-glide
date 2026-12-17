@@ -645,7 +645,7 @@ python -m pip install fastapi uvicorn python-multipart pillow tqdm
 ```
 
 ```bash
-python -m pip install pytest httpx onnx onnxruntime onnxscript
+python -m pip install pytest httpx httpx2 onnx onnxruntime onnxscript
 ```
 
 Dependency availability and compatibility may vary across desktop
@@ -692,10 +692,13 @@ curl http://127.0.0.1:8000/health
 ```bash
 curl -X POST \
   http://127.0.0.1:8000/api/predict \
-  -F "file=@sample_leaf.jpg"
+  -F "file=@sample_leaf.jpg" -F "crop=tomato"
 ```
 
-Use an appropriate leaf image for testing.
+For the bundled historical checkpoint supply the independently known field crop.
+Use tomato only for a known tomato sample. Missing or unsupported crops return
+an error. Treat predictions as experimental. Use a single leaf region smaller
+than 16 megapixels. The API does not detect individual leaves in aerial frames.
 
 The current API accepts image uploads up to 10 MB.
 
@@ -715,10 +718,6 @@ The inference response may include:
 - Predicted disease
 - Disease confidence
 - Top-five predictions
-- Cause classification
-- Severity classification
-- Health score
-- Deviation signature
 - Image quality information
 - Confidence gate status
 - Knowledge base information
@@ -765,8 +764,17 @@ $env:AGRIGLIDE_DATA_DIR="D:\dataset\combined"
 
 The training dataset is maintained separately from this repository.
 
-Before retraining, verify dataset compatibility, class mappings,
-baseline generation and train-validation-test separation.
+Run `python -m scripts.audit_dataset` after setting the path. It reports counts,
+SHA-256 overlaps, conflicting labels and unreadable images. A nonzero exit
+blocks ordinary training. Exact hashes cannot detect all augmented relatives.
+Review source grouping separately. Do not edit the original split in place.
+
+New runs use disease-only supervision and the crop-independent
+`rgb-measured-v2` input described in PROJECT_CONTEXT.md. Each run gets
+a fresh directory under `artifacts/runs`. The isolated `--quick_test` mode
+bypasses the audit for debugging only. Its checkpoints cannot be served.
+The bundled ONNX files disagree with PyTorch. Use `python -m export.export_onnx`
+for a new parity-checked FP32 export under `artifacts/exports`.
 
 ---
 

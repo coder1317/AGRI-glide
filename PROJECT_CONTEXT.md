@@ -1781,4 +1781,85 @@ priorities.
 
 ---
 
+# 36. Stabilization milestone 2026-12-17
+
+The earlier sections describe the historical implementation. These findings
+and changes apply to agrinet-stabilization from 091fa6c. Only documentation
+changed between bea7363 and that starting point. All ten original artifacts
+passed SHA-256 preservation checks. The rebuilt log has five plus three
+epochs. The older project's separate 30-epoch CSV has a different schema
+and a different checkpoint size. Do not combine those histories.
+
+## Independent reproduction
+
+- Intel i5-1145G7, x86_64, 7 GiB visible, CPU. System Python 3.14.4 lacked
+  the ML stack. Used temporary CPython 3.12.14 with local Torch 2.14.0+cpu,
+  NumPy 2.5.2, OpenCV 5.1.0, scikit-image 0.26.0, ONNX 1.22.0 and
+  ONNX Runtime 1.30.0. Temporary test dependencies included pytest 9.2.0
+  and httpx2 2.18.1. No Pi, camera or flight controller was tested.
+- Original tests had 14 passes and one failure on uniform green. The gate
+  correctly flagged blur. The revised tests cover both flat and textured green.
+- Seed 42 matched 98/98 visual parameters, 0/10 numerical and 0/14 head
+  tensors. Numerical layers are 78 → 256 → 256 → 128 → 64.
+- Three seeded 128-square RGB noise samples with green offsets 50, 80, 110
+  produced old training health targets of 1 despite derived CDI values
+  0.1131, 0.1507, 0.1822. Each request ran two forwards. Changing tomato
+  to unknown changed all three disease IDs. Rice, orange and squash lack
+  healthy references. Severity is class-level. Healthy cause labels map to
+  environmental. No independent per-image severity targets were identified.
+- Old ONNX disagreed on 5/6 paired cases. Maximum absolute errors for disease,
+  cause, severity and score were 4.43446, 2.48472, 2.02059 and 0.50432.
+  Even the named disease classifier weights and bias differed. The source
+  of those weights remains unknown. A new isolated FP32 export from the
+  preserved checkpoint passed rtol 1e-4, atol 1e-5 and class comparisons
+  on synthetic batches of 1 and 2 and a real tomato training image.
+  Maximum error across heads was 4.74e-6. This verifies conversion only.
+
+## Data integrity and next steps
+
+The local combined splits contain 86,540 image files across 61 classes
+and 18 crop prefixes. The label map matches. All decoded with OpenCV.
+Train, validation and test have 60,555 / 12,978 / 13,007 files respectively,
+with 59,711 / 12,939 / 12,972 unique SHA-256 hashes within each split.
+Pairwise intersections contain 395 train-validation, 373 train-test and
+82 validation-test hashes. Intersections can overlap. Of 111 hashes with
+conflicting classes, 102 pair wheat black rust and brown rust.
+The old evaluation is provisional. No new test accuracy was measured.
+
+1. Run python -m scripts.audit_dataset with AGRIGLIDE_DATA_DIR set. Review
+   conflicts against source records. Quarantine unresolved groups in a new
+   manifest. Establish parent image and augmentation groups, verify sources
+   and build disjoint splits without changing originals. Exact hashes alone
+   cannot establish independence. Reserve a fresh field test set.
+2. Verify overfitting on a small clean subset and compare visual-only,
+   measured-only and hybrid variants under matched budgets. Only then
+   consider full training. Validate train-only healthy baselines separately.
+3. Benchmark a validated checkpoint on actual ARM64 hardware before camera
+   integration. Test memory, latency, thermal load and recovery.
+
+## Current engineering decisions
+
+Training now uses unweighted disease cross-entropy with label smoothing.
+This removes overlapping class weighting and test-derived upweighting.
+Auxiliary heads remain structurally compatible and receive no supervision.
+The rgb-measured-v2 contract uses the existing 26 extraction slots including
+zero placeholders 9, 10, 12, 15 and pads the remaining 52 positions with
+zeros for shape compatibility. No baseline or deviation is calculated for
+this experiment. Never feed this contract to the historical checkpoint.
+Legacy inference requires independent exact crop metadata and a stored
+reference. Baseline provenance is unverified. The API suppresses auxiliary
+scores and treatment recommendations. Only accepted requests show a class.
+
+Full training checks split integrity first. Quick tests bypass that check,
+are isolated from normal runs and cannot be served or exported. Both phases
+train both branches. Each run saves best overall, best per phase, latest
+weights and a log separately. The trainer no longer scores test data by
+default. Two seed-42 CPU smoke runs (32 train, 32 validation, batch 4,
+zero workers, one epoch per phase) had identical loss and accuracy metrics.
+These runs establish code execution only. Regression tests checked parameter
+updates for both phases. Final suite passed 25 tests with two dependency
+warnings (Starlette alias and ONNX shared batch axis).
+
+---
+
 END OF PROJECT CONTEXT

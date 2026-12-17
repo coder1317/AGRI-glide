@@ -7,6 +7,7 @@
 </style></head><body>
 <h1>AGRI-GLIDE (rebuilt)</h1>
 <div id="status" class="__STATUS__">Model: __STATUS__</div>
+<label>Known crop for legacy model (e.g. tomato) <input id="crop"></label>
 <div id="drop">Drop an image here or <input type="file" id="f" accept="image/*"></div>
 <div id="result"></div>
 <script>
@@ -16,7 +17,7 @@ async function send(file){
   let attempt=0;
   while(attempt<3){
     try{
-      const fd=new FormData(); fd.append('file',file);
+      const fd=new FormData(); fd.append('file',file); fd.append('crop',document.getElementById('crop').value);
       const r=await fetch('/api/predict',{method:'POST',body:fd});
       if(!r.ok){ throw new Error('HTTP '+r.status); }
       const j=await r.json();
@@ -29,5 +30,4 @@ async function send(file){
 document.getElementById('f').addEventListener('change',e=>{ if(e.target.files[0]) send(e.target.files[0]); });
 drop.addEventListener('dragover',e=>{e.preventDefault();});
 drop.addEventListener('drop',e=>{e.preventDefault(); if(e.dataTransfer.files[0]) send(e.dataTransfer.files[0]);});
-</script></body></html><|end|><|start|>write to=assistant<|channel|>analysis<|message|>Now export/onnx.<|end|><|start|> fileList <|constrain|>xml<|message|><rfl:parameter name="path">
-/home/hari/AGRI_GLIDE_REBUILT/export/onnx.py
+</script></body></html>

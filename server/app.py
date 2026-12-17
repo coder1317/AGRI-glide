@@ -3,7 +3,7 @@ from pathlib import Path
 from contextlib import asynccontextmanager
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import numpy as np
-from fastapi import FastAPI, File, UploadFile, HTTPException
+from fastapi import FastAPI, Form, File, UploadFile, HTTPException
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from io import BytesIO
@@ -38,7 +38,7 @@ def index():
     return HTMLResponse(html)
 
 @app.post("/api/predict")
-async def predict(file: UploadFile = File(...)):
+async def predict(file: UploadFile = File(...), crop: str = Form("")):
     if not pipeline or not pipeline.loaded:
         raise HTTPException(status_code=503, detail=f"Model not loaded: {pipeline.load_error if pipeline else 'init'}")
     if not file.content_type or not file.content_type.startswith("image/"):
@@ -52,7 +52,7 @@ async def predict(file: UploadFile = File(...)):
     if len(contents) < 100:
         raise HTTPException(status_code=400, detail="Image too small/empty.")
     try:
-        result = pipeline.predict(contents)
+        result = pipeline.predict(contents, crop=crop)
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Inference error: {e}")
     return result
