@@ -1,15 +1,1784 @@
-# AGRI-GLIDE (Rebuilt)
+# AGRI-GLIDE — Complete Project Context and Development Roadmap
 
-Clean rebuild of the plant-disease drone system. See REPORT.md and SELF_CRITIQUE.md.
+> This document provides persistent project context for Codex CLI.
+> Read this document completely before modifying the project.
+> Verify findings against the current repository before implementing fixes.
 
-## Run
+---
+
+# 1. Project Identity
+
+Project Name: AGRI-GLIDE
+AI Model Name: AGRINet
+Project Type: Precision Agriculture and Autonomous Agricultural Monitoring
+Development Stage: Functional drone prototype and initial AI development
+Repository: https://github.com/coder1317/AGRI-glide
+Previously audited commit: bea7363
+Primary Development Assistant: Codex CLI
+Previous Development Assistant: OpenCode
+
+AGRI-GLIDE is a student-developed agricultural monitoring system combining
+a custom-built drone, onboard edge computing, computer vision, deep learning
+and ground-based environmental sensing.
+
+The project is being developed as a college engineering project, with plans
+to apply for institutional funding for further development.
+
+The development team has experience building drones from scratch.
+
+The primary concern is software reliability, model validity and successful
+deployment on embedded hardware.
+
+Approximately 70% of the project's practical functionality depends on
+the successful operation of its software and AI pipeline.
+
+The project owner wants to avoid unnecessary rewrites and preserve existing
+engineering work wherever practical.
+
+---
+
+# 2. Core Project Objectives
+
+The system is intended to:
+
+1. Capture high-resolution agricultural imagery.
+2. Identify crops and individual leaves.
+3. Detect visible plant diseases.
+4. Estimate disease severity.
+5. Identify potential disease causes.
+6. Calculate crop health indicators.
+7. Identify abnormal vegetation characteristics.
+8. Process agricultural imagery onboard the drone.
+9. Minimize dependence on internet connectivity.
+10. Integrate environmental measurements in future development.
+11. Generate useful agricultural monitoring reports.
+12. Provide explainable agricultural observations.
+13. Operate reliably under real agricultural field conditions.
+
+These are intended capabilities. Their implementation and accuracy must
+be verified individually.
+
+---
+
+# 3. Overall System Architecture
+
+The project consists of two primary physical blocks.
+
+## Block A — Drone and Onboard Edge Computing
+
+Responsible for:
+
+- Flight operations
+- Aerial image acquisition
+- Image processing
+- Leaf detection
+- Disease classification
+- Deviation analysis
+- Local data storage
+- AI inference
+- Agricultural reporting
+
+## Block B — Ground Sensor Node
+
+Responsible for:
+
+- Soil moisture monitoring
+- Soil pH monitoring
+- Ambient temperature monitoring
+- Relative humidity monitoring
+- Environmental data collection
+- Future agricultural decision support
+
+The ground sensor node is a planned extension.
+
+The immediate development priority is Block A, particularly AGRINet
+and its deployment pipeline.
+
+Do not introduce unnecessary dependencies on Block B during the current
+development phase.
+
+---
+
+# 4. Drone Hardware Configuration
+
+| Component | Specification |
+|---|---|
+| Frame | ZD550 |
+| Configuration | Quadcopter |
+| Motors | 5010 series, 750 KV |
+| Propellers | Approximately 13 inches |
+| Battery | 6S 8000 mAh LiPo |
+| Flight Controller | Pixhawk 2.4.8 |
+| Edge Computer | Raspberry Pi 5 |
+| RAM | 8 GB |
+| Camera | Arducam Hawkeye 64 MP Autofocus |
+| All-Up Weight | Approximately 2.2 kg |
+| Construction | Fully custom-built |
+| Flight Status | Built and undergoing testing |
+
+Exact propeller pitch, ESC specifications, power distribution,
+camera interface and electrical compatibility require confirmation.
+
+Do not assume propulsion compatibility from the listed specifications.
+
+The project team also has access to two older 6S 16000 mAh batteries
+from its college drone laboratory. They are separate inventory items
+and are not established as approved flight batteries for this project.
+
+## Important Safety Requirement
+
+The experimental AI and image processing software must remain isolated
+from safety-critical flight control.
+
+A failure of the Raspberry Pi, camera, inference process or communication
+system must not compromise the flight controller's independent operation.
+
+Do not modify Pixhawk firmware, flight parameters, arming behaviour,
+flight modes or autonomous flight actions without explicit authorization.
+
+---
+
+# 5. Ground Sensor Node Architecture
+
+Planned hardware:
+
+| Component | Purpose |
+|---|---|
+| ESP32 | Main microcontroller |
+| Capacitive soil moisture sensor | Soil moisture measurement |
+| Soil pH sensor | Soil acidity measurement |
+| DHT sensor | Temperature and humidity |
+| LoRa module | Proposed long-range communication |
+
+LoRa is under consideration and has not been finalized.
+
+The ground node will initially use rule-based decision-making.
+
+A machine learning model may be developed after sufficient real-world,
+time-aligned environmental data has been collected.
+
+Potential future decisions include:
+
+- Crop growth feasibility
+- Irrigation recommendations
+- Environmental stress identification
+- Harvest readiness assessment
+- Spoilage risk assessment
+- Disease-favouring environmental condition identification
+
+These decisions require agricultural validation.
+
+Do not directly integrate unverified environmental measurements into the
+current AGRINet model.
+
+Keep ground sensor functionality modular.
+
+---
+
+# 6. Original Agricultural Monitoring Concept
+
+The original project used RGB image processing and HSV segmentation
+to calculate a vegetation coverage indicator.
+
+Original formula:
+
+VHI = (Number of Green Pixels / Total Pixels) × 100
+
+This metric measures green pixel coverage.
+
+It should be described as a green vegetation coverage indicator unless
+validated as a broader measure of vegetation health.
+
+It is not equivalent to NDVI, and it should not be confused with
+established satellite-based Vegetation Health Index methods.
+
+The project has subsequently evolved into a more advanced hybrid AI
+architecture called AGRINet.
+
+Traditional image processing remains relevant as an interpretable
+supporting component.
+
+---
+
+# 7. AGRINet — Core AI Architecture
+
+AGRINet is intended to be a custom hybrid neural network combining:
+
+- Convolutional Neural Networks
+- Depthwise separable convolutions
+- Channel attention
+- Spatial attention
+- Transformer-based feature processing
+- Numerical leaf feature extraction
+- Crop-specific healthy baselines
+- Deviation analysis
+- Multi-task learning
+
+The original design intends to train the architecture from scratch
+without pretrained weights.
+
+Do not replace the architecture with an unrelated pretrained classifier
+without discussing the engineering and research implications with
+the project owner.
+
+Pretrained architectures may be evaluated separately as comparative
+baselines.
+
+## 7.1 Architecture Overview
+
+```text
+                 Agricultural Image
+                         |
+                         v
+              Leaf Detection / Cropping
+                         |
+                         v
+                 224 × 224 RGB Image
+                         |
+             +-----------+-----------+
+             |                       |
+             v                       v
+       Visual Branch           Numerical Branch
+             |                       |
+       Custom CNN              26 Raw Features
+             |                       |
+       SE Attention            Healthy Baseline
+             |                       |
+       CBAM Attention          Deviation Engine
+             |                       |
+       Transformer             78-Dimensional Vector
+             |                       |
+       256-D Embedding         64-D Embedding
+             |                       |
+             +-----------+-----------+
+                         |
+                         v
+                  Feature Fusion
+                         |
+                         v
+                Multi-Task Prediction
+                         |
+        +----------+-----+------+----------+
+        |          |            |          |
+     Disease     Cause       Severity    Health
 ```
-export PY=/snap/core24/2307/usr/bin/python3.12
-export PYTHONPATH=/home/hari/.local/lib/python3.12/site-packages:/home/hari/.platformio/penv/lib/python3.12/site-packages:.
-$PY -m unittest discover -s tests
-$PY training/train.py --quick_test
-$PY server/app.py   # http://127.0.0.1:8000
+
+Some stages in this diagram remain planned functionality.
+
+Verify the actual implementation before claiming end-to-end support.
+
+---
+
+# 8. Visual Branch
+
+The visual branch is intended to extract:
+
+- Leaf colour characteristics
+- Disease lesions
+- Texture differences
+- Discolouration
+- Spatial abnormalities
+- Necrotic regions
+- Disease-related visual patterns
+- Relationships between distant image regions
+
+Existing architecture includes:
+
+- Depthwise separable convolutions
+- DFBlocks
+- Squeeze-and-Excitation mechanisms
+- CBAM attention
+- Multihead attention
+- Transformer block
+- Feature embedding
+
+Primary implementation:
+
+models/hybrid.py
+
+Expected image input:
+
+[B, 3, 224, 224]
+
+Expected visual embedding:
+
+[B, 256]
+
+The branch is intended to learn useful visual features during training.
+
+---
+
+# 9. Numerical Branch and Deviation Engine
+
+The deviation engine is a central research component of AGRINet.
+
+Its purpose is to provide the neural network with explicit, interpretable
+information about how a leaf differs from a healthy reference.
+
+Primary implementation:
+
+models/deviation.py
+
+The engine extracts 26 numerical parameters.
+
+## 9.1 Current Feature List
+
+| Index | Parameter |
+|---:|---|
+| 0 | Mean Hue |
+| 1 | Hue Standard Deviation |
+| 2 | Mean Saturation |
+| 3 | Mean Value |
+| 4 | Hue Peak |
+| 5 | Saturation Drop |
+| 6 | Lightness L* |
+| 7 | Green-Red a* |
+| 8 | Blue-Yellow b* |
+| 9 | a* Deviation |
+| 10 | b* Deviation |
+| 11 | Excess Green |
+| 12 | Excess Green Deviation |
+| 13 | Normalized Difference Index |
+| 14 | Red-Green Ratio |
+| 15 | Disease CDI |
+| 16 | GLCM Contrast |
+| 17 | GLCM Correlation |
+| 18 | GLCM Energy |
+| 19 | GLCM Homogeneity |
+| 20 | GLCM Entropy |
+| 21 | LBP Uniform Ratio |
+| 22 | LBP Entropy |
+| 23 | Lesion Coverage |
+| 24 | Lesion Count |
+| 25 | Mean Lesion Size |
+
+The extractor uses RGB imagery.
+
+Do not describe RGB-based indices as near-infrared vegetation indices.
+
+## 9.2 Feature Vector
+
+The numerical branch receives:
+
+26 current measurements
++ 26 healthy baseline values
++ 26 deviation values
+
+Total = 78 features.
+
+Expected input tensor:
+
+[B, 78]
+
+Original proposed dense architecture:
+
+78 → 256 → 128 → 64
+
+Verify actual dimensions against models/hybrid.py.
+
+## 9.3 Deviation Calculation
+
+The original design documentation proposed:
+
+D_i = (X_i - B_i) / (B_i + epsilon)
+
+Where:
+
+- X_i represents the current measurement.
+- B_i represents the healthy reference.
+- epsilon prevents division by zero.
+
+The audited implementation primarily uses clipped absolute differences:
+
+D_i = clip(X_i - B_i, -1, 1)
+
+Some derived features use relative differences separately.
+
+This discrepancy must be reviewed scientifically.
+
+Do not blindly replace one formula with the other.
+
+Evaluate:
+
+- Numerical stability
+- Zero-valued baselines
+- Negative-valued features
+- Feature distributions
+- Sensitivity to lighting
+- Crop-specific variation
+- Consistent training and inference
+- Effects on existing checkpoints
+
+Any alteration of feature semantics requires a versioned preprocessing
+contract and appropriate retraining or compatibility evaluation.
+
+## 9.4 Healthy Baselines
+
+Healthy baselines should be generated using healthy samples from the
+training partition only.
+
+Never use validation or test samples to calculate training baselines.
+
+Store baseline metadata including:
+
+- Crop type
+- Dataset source
+- Number of healthy samples
+- Feature extraction version
+- Baseline calculation method
+- Creation date
+- Training split identifier
+- Statistical dispersion where available
+- Missing feature policy
+
+Avoid silently substituting zero vectors for missing baselines.
+
+---
+
+# 10. Current Model Outputs
+
+The audited implementation contains four prediction heads.
+
+| Head | Output |
+|---|---|
+| Disease | 61 classes |
+| Cause | 5 categories |
+| Severity | 4 categories |
+| Health Score | Continuous value between 0 and 1 |
+
+## Cause Categories
+
+- Fungal
+- Bacterial
+- Viral
+- Pest
+- Environmental
+
+Audit whether healthy samples require a separate healthy or
+not-applicable cause category.
+
+## Severity Categories
+
+- Healthy
+- Mild
+- Moderate
+- Severe
+
+## Health Score
+
+Currently intended to be represented as:
+
+Health Percentage = Model Output × 100
+
+The current training target contains a confirmed defect.
+
+Do not present health scores as validated agricultural measurements.
+
+---
+
+# 11. Previous Architecture Documents
+
+The project owner previously created the following documents:
+
+1. Precision_Drone_Agricultural_Monitoring (1).pptx
+2. AGRIGLIDE_Complete_Custom_Model.md
+3. AGRINet_Consolidated_Architecture_and_Build_Guide.docx
+
+There are differences between the original architectural specifications.
+
+The Markdown specification describes:
+
+- Disease classification
+- Cause classification
+- Severity classification
+- Health regression
+
+The consolidated Word specification describes:
+
+- Disease classification
+- Continuous severity estimation
+- Deviation reconstruction
+
+The audited GitHub implementation follows the four-output approach.
+
+Do not silently merge conflicting design specifications.
+
+Maintain the current four-head structure unless an alternative is
+supported by experimental evidence and agreed with the project owner.
+
+Unsupported heads may be disabled during initial training.
+
+---
+
+# 12. Dataset and Training Background
+
+The original project specification described approximately:
+
+- 83,000–85,000 images
+- 61 disease classes
+- Multiple crop types
+
+The original documentation referred to 14 crop types.
+
+The audited repository's label and baseline mappings indicate additional
+crop categories.
+
+Determine actual dataset statistics programmatically.
+
+The dataset is not included in the reviewed GitHub repository.
+
+The existing configuration supports:
+
+AGRIGLIDE_DATA_DIR
+
+The previous configuration contained an absolute Linux dataset path
+specific to the project owner's computer.
+
+Replace hardcoded machine-specific assumptions with portable configuration
+where appropriate.
+
+Before training:
+
+1. Locate the actual dataset.
+2. Verify folder structure.
+3. Count samples per class.
+4. Verify label mapping.
+5. Inspect corrupted files.
+6. Check duplicate images.
+7. Check overlap between splits.
+8. Verify source datasets.
+9. Verify healthy baseline generation.
+10. Establish reproducible training seeds.
+
+---
+
+# 13. Historical Training Results
+
+The project owner reported approximately 83.5% accuracy after initial
+two-phase training.
+
+The GitHub artifacts from commit bea7363 recorded:
+
+| Metric | Result |
+|---|---:|
+| Best validation accuracy | 83.0868% |
+| Test accuracy | 82.7631% |
+| Macro recall | 81.8303% |
+| Test images | 13,007 |
+| Disease classes | 61 |
+| Recorded training device | CPU |
+
+Training history available in the audited repository:
+
+| Phase | Epoch | Validation Accuracy |
+|---|---:|---:|
+| 1 | 1 | 64.01% |
+| 1 | 2 | 76.71% |
+| 1 | 3 | 80.20% |
+| 1 | 4 | 82.42% |
+| 1 | 5 | 83.09% |
+| 2 | 1 | 79.97% |
+| 2 | 2 | 80.80% |
+| 2 | 3 | 81.14% |
+
+The owner recalled five epochs in each phase.
+
+The reviewed repository contains five Phase 1 entries and three Phase 2
+entries. Check whether additional local training logs exist.
+
+These historical results must be treated as provisional.
+
+They have not been independently reproduced using the original dataset.
+
+Important defects affecting their interpretation are documented below.
+
+---
+
+# 14. Previous Technical Audit
+
+A previous Codex session reviewed commit:
+
+bea7363cfcb6a958540f48554e45f6c0f25d9576
+
+The audit included:
+
+- Source code inspection
+- Repository structure inspection
+- PyTorch checkpoint loading
+- Numerical feature extraction
+- Training log inspection
+- Parameter initialization comparison
+- ONNX Runtime execution
+- Synthetic prediction comparisons
+- Automated test execution
+- Inference instrumentation
+
+The full dataset was unavailable.
+
+No actual Raspberry Pi execution was performed.
+
+No drone camera testing was performed.
+
+No GitHub repository modifications were made during the audit.
+
+Reproduce these findings against the current code before applying fixes.
+
+---
+
+# 15. CRITICAL ISSUE 1 — Frozen Random Visual Branch
+
+Priority: P0
+
+Affected file:
+
+training/train.py
+
+The current Phase 1 training implementation freezes the visual branch.
+
+```python
+for p in model.cnn_branch.parameters():
+    p.requires_grad = False
 ```
 
-## Python
-Use the 3.12 runtime with the .local site-packages (torch, fastapi, cv2, onnxruntime).
+The model is initialized from scratch.
+
+There are no established pretrained visual weights.
+
+Freezing a randomly initialized visual branch prevents its learnable
+parameters from being optimized during Phase 1.
+
+Batch normalization running statistics may still change.
+
+## Confirmed Experimental Finding
+
+A fresh model was initialized with:
+
+```python
+torch.manual_seed(42)
+```
+
+Its parameters were compared with:
+
+artifacts/models/best_model.pth
+
+Results:
+
+| Branch | Identical Parameter Tensors |
+|---|---:|
+| CNN, Attention and Transformer | 98/98 |
+| Numerical Branch | 0/10 |
+| Classification Heads | 0/14 |
+
+The saved checkpoint retained the original learnable visual parameters.
+
+Phase 2 enabled visual training, but its recorded validation accuracy did
+not exceed the Phase 1 checkpoint.
+
+Consequently, the saved best checkpoint retained the frozen visual branch.
+
+## Required Investigation and Fix
+
+- Confirm the checkpoint comparison locally.
+- Review the two-phase training strategy.
+- Ensure the visual branch receives gradients during from-scratch training.
+- Verify all intended trainable parameters are in the optimizer.
+- Monitor branch-specific gradient norms.
+- Measure parameter updates after optimizer steps.
+- Save separate best checkpoints per phase.
+- Save the latest checkpoint independently.
+- Preserve the original checkpoint.
+- Compare visual-only and numerical-only performance.
+
+Do not claim the current historical accuracy establishes learned visual
+disease recognition.
+
+---
+
+# 16. CRITICAL ISSUE 2 — Crop Baseline Label Leakage
+
+Priority: P0
+
+Affected files:
+
+- data/dataset.py
+- inference/pipeline.py
+- models/deviation.py
+
+During training and evaluation, crop type is obtained from the correct
+disease class.
+
+```python
+crop = cls_name.split('___')[0].lower()
+```
+
+The crop-specific healthy baseline is then selected.
+
+During live inference:
+
+```python
+vec, health, sig = self.engine.process(img_rgb, "unknown")
+```
+
+The engine falls back to a zero vector for an unknown crop.
+
+This creates a major training-inference distribution mismatch.
+
+The evaluation pipeline receives crop identity derived from the target
+label, while normal deployment does not.
+
+This can indirectly reveal information about the disease label.
+
+## Confirmed Synthetic Experiment
+
+Identical synthetic input imagery was evaluated using different baselines.
+
+| Baseline | Predicted Disease | Engine Health |
+|---|---|---:|
+| Tomato | Tomato mosaic virus | 81.7% |
+| Unknown | Rice bacterial blight | 0% |
+
+This experiment demonstrates sensitivity to baseline selection.
+
+It does not measure real agricultural accuracy.
+
+## Missing Crop Baselines
+
+The audited repository lacked matching baselines for:
+
+- Rice
+- Orange
+- Squash
+
+## Required Fix
+
+Choose and document an explicit deployment-compatible strategy.
+
+Possible approaches:
+
+1. Field crop type supplied as independently known metadata.
+2. Independent crop identification model.
+3. Carefully validated two-stage crop and disease classification.
+4. Global training-only baseline with explicit missingness representation.
+5. Image-only fallback model when crop identity is unavailable.
+
+For an early prototype, explicitly supplied field crop metadata may be
+the simplest solution when the field is known to contain one crop.
+
+Do not derive deployment crop identity from ground-truth disease labels.
+
+Evaluate known-crop and unknown-crop scenarios separately.
+
+Never silently use an invalid zero baseline as a healthy reference.
+
+---
+
+# 17. CRITICAL ISSUE 3 — Broken Health Score Targets
+
+Priority: P0
+
+Affected files:
+
+- models/deviation.py
+- data/dataset.py
+- training/losses.py
+
+The extractor returns a temporary zero at feature index 15.
+
+The deviation builder creates a copy of the raw array and calculates
+the derived Disease CDI on that copy.
+
+The dataset subsequently reads the unchanged original array:
+
+```python
+cdi = float(raw[15])
+health = max(0.0, 1.0 - cdi)
+```
+
+Because raw[15] remains zero, every training sample receives a health
+target of 1.0.
+
+## Confirmed Experimental Finding
+
+Three different synthetic images each produced a training target of:
+
+1.0
+
+The saved network typically returned approximately 99–100% health on
+those samples.
+
+## Required Fix
+
+- Trace feature calculations and ownership.
+- Establish a single authoritative calculation of derived features.
+- Prevent stale values from being used.
+- Add regression tests using multiple controlled inputs.
+- Establish whether the health target represents a heuristic or a
+  genuinely annotated agricultural measurement.
+
+A corrected CDI-derived target remains a heuristic.
+
+Training the network to reproduce a formula already present in its input
+does not establish independent crop health estimation.
+
+Consider initially disabling health regression while validating disease
+classification.
+
+---
+
+# 18. CRITICAL ISSUE 4 — ONNX and PyTorch Disagreement
+
+Priority: P0
+
+Affected artifacts:
+
+- artifacts/models/best_model.pth
+- artifacts/models/agriglide.onnx
+- artifacts/models/agriglide.onnx.data
+
+Affected source:
+
+export/export_onnx.py
+
+The previous audit loaded PyTorch and ONNX Runtime and compared both
+models using identical input tensors.
+
+Audit environment included:
+
+- PyTorch 2.8.0 CPU
+- ONNX Runtime 1.32.0
+- Python 3.12
+- NumPy
+- OpenCV
+
+## Confirmed Experimental Results
+
+| Output | Maximum Absolute Difference |
+|---|---:|
+| Disease logits | 5.059817 |
+| Cause logits | 2.856990 |
+| Severity logits | 2.431468 |
+| Health output | 0.496619 |
+
+Across six controlled input combinations, disease predictions disagreed
+every time.
+
+Example:
+
+PyTorch:
+Tomato mosaic virus
+
+ONNX:
+Rice brown spot
+
+The output names were verified as:
+
+- disease
+- cause
+- severity
+- health_score
+
+Possible causes include:
+
+- Stale ONNX model
+- Incorrect checkpoint used during export
+- Incorrect external tensor data
+- Export incompatibility
+- Model version disagreement
+- Unsupported operations
+- Incorrect export configuration
+
+The exact cause has not been established.
+
+## Required Fix
+
+- Preserve the old ONNX artifacts.
+- Load the verified PyTorch checkpoint.
+- Explicitly set evaluation mode.
+- Export to a new versioned directory.
+- Validate ONNX structure.
+- Verify external tensor data.
+- Compare all outputs using identical inputs.
+- Compare predicted class IDs.
+- Test multiple batch sizes when supported.
+- Test real sample images and synthetic inputs.
+- Record numerical tolerances.
+- Reject exports that fail equivalence tests.
+
+Suggested initial FP32 comparison:
+
+```python
+np.testing.assert_allclose(
+    pytorch_output,
+    onnx_output,
+    rtol=1e-4,
+    atol=1e-5
+)
+```
+
+Adjust tolerances only with numerical justification.
+
+Do not deploy the currently audited ONNX artifact as a verified
+replacement for PyTorch.
+
+---
+
+# 19. CRITICAL ISSUE 5 — Severity Supervision
+
+Priority: P0/P1
+
+Current severity labels are derived from disease class mappings.
+
+This means different images with the same disease may receive the same
+severity label regardless of their visible severity.
+
+This does not establish genuine per-image severity estimation.
+
+## Required Investigation
+
+- Inspect severity_map.json.
+- Determine the source of each severity annotation.
+- Determine if real per-image severity annotations exist.
+- Identify whether severity is merely a disease-class attribute.
+- Disable unsupported severity supervision where necessary.
+
+Potential future approaches:
+
+- Expert-labelled severity categories
+- Lesion segmentation
+- Diseased-area percentage
+- Ordinal severity estimation
+- Crop-specific severity calibration
+
+Do not fabricate severity labels.
+
+---
+
+# 20. PERFORMANCE ISSUE — Duplicate Forward Pass
+
+Priority: P1
+
+Affected file:
+
+inference/pipeline.py
+
+The audited implementation executes:
+
+```python
+d, c, s, sc = self.model(img_t, feat_t)
+```
+
+It then executes:
+
+```python
+res = self.model.predict(
+    img_t,
+    feat_t,
+    self.label_map,
+    self.cause_map,
+    self.severity_map
+)
+```
+
+The model.predict method performs another forward pass.
+
+Instrumentation confirmed two network forward executions for a single
+prediction request.
+
+## Required Fix
+
+Perform one forward pass.
+
+Separate:
+
+1. Model execution
+2. Output decoding
+3. Confidence calculation
+4. Gate evaluation
+5. Result formatting
+
+Measure:
+
+- Image decoding time
+- Image preprocessing time
+- Feature extraction time
+- Neural network time
+- Postprocessing time
+- Total application latency
+
+Do not report neural network latency as total application latency.
+
+---
+
+# 21. TEST SUITE STATUS
+
+Previous audit results:
+
+14 passed
+1 failed
+
+Failing test:
+
+tests/test_gate.py::test_leaf_accept
+
+The test supplies a uniformly green image.
+
+The image quality system rejects this image because it has practically
+no texture and fails the blur/quality check.
+
+Determine whether the test input or intended gate specification requires
+correction.
+
+Do not weaken image quality checks purely to make a test pass.
+
+Additional tests are required for:
+
+- Frozen parameter detection
+- Numerical feature consistency
+- Training-inference preprocessing parity
+- Missing baseline behaviour
+- Label leakage
+- Nonconstant health targets
+- Severity supervision validity
+- Single-pass inference
+- ONNX equivalence
+- Corrupted image handling
+- Empty image handling
+- Invalid numerical inputs
+- NaN and infinity rejection
+- Checkpoint compatibility
+- Model initialization failures
+- Extreme image resolution
+- Unknown crops
+- Unknown diseases
+- Out-of-distribution images
+
+---
+
+# 22. Additional Code Review Concerns
+
+Review the following areas before production deployment.
+
+## Data Loader
+
+The existing dataset loader can substitute blank images for unreadable
+files.
+
+This may silently introduce misleading training samples.
+
+Prefer explicit dataset validation, reporting and controlled exclusion
+of corrupted samples.
+
+## Class Balancing
+
+The implementation uses weighted sampling and class-weighted loss.
+
+Investigate whether the combined weighting overcompensates for minority
+classes.
+
+Compare:
+
+- Unweighted baseline
+- Weighted sampler only
+- Weighted loss only
+- Combined weighting
+
+## Feature Extraction
+
+Review:
+
+- Excessive clipping
+- Division by small values
+- Sensitivity to lighting
+- Inconsistent colour spaces
+- Feature saturation
+- Missing leaf masks
+- Background contamination
+- Green-only segmentation bias
+
+The current segmentation fallback may treat an entire image as leaf
+when insufficient green pixels are detected.
+
+Investigate its effect on severely diseased leaves and non-leaf images.
+
+## Cause Mapping
+
+Verify whether cause categories are scientifically appropriate.
+
+Healthy leaves should not automatically be assigned a disease cause.
+
+Determine whether cause prediction adds information beyond disease
+classification.
+
+## Knowledge Base
+
+Verify:
+
+- Correct mapping between disease classes and knowledge base entries
+- Missing entries
+- Unsupported treatment claims
+- Handling of uncertain predictions
+- Prevention of misleading agricultural recommendations
+
+Do not present uncertain disease classifications as definitive diagnoses.
+
+---
+
+# 23. Real-World Generalization
+
+The existing training data appears primarily designed for leaf-level
+classification.
+
+The actual deployment environment involves aerial agricultural imagery.
+
+These are different input distributions.
+
+Potential differences include:
+
+- Multiple leaves in one frame
+- Overlapping vegetation
+- Soil backgrounds
+- Variable sunlight
+- Shadows
+- Motion blur
+- Camera vibration
+- Autofocus failures
+- Different crop varieties
+- Different leaf ages
+- Small disease lesions
+- Weather-related colour variation
+
+High accuracy on controlled leaf datasets does not establish reliable
+aerial disease recognition.
+
+A separate field evaluation dataset is essential.
+
+---
+
+# 24. Proposed Three-Stage Vision Pipeline
+
+The original project design proposed three stages.
+
+## Stage 1 — Leaf or Plant Detection
+
+Input:
+
+Full-resolution agricultural image.
+
+Output:
+
+- Candidate leaf regions
+- Bounding boxes or masks
+- Crop identity where supported
+- Detection confidence
+
+A YOLO-based detector was originally considered.
+
+The exact detector architecture is not finalized.
+
+This functionality was not implemented in the previously audited
+inference pipeline.
+
+## Stage 2 — AGRINet Classification
+
+Input:
+
+- Individual leaf crop
+- Valid numerical feature vector
+- Independently available crop metadata where applicable
+
+Output:
+
+- Disease prediction
+- Confidence
+- Validated auxiliary outputs
+- Deviation information
+
+## Stage 3 — Affected Region Localization
+
+Possible techniques:
+
+- Grad-CAM
+- Segmentation model
+- Lesion segmentation head
+- Disease area estimation
+
+Grad-CAM is an attribution method and should not automatically be treated
+as accurate lesion segmentation.
+
+Localization was not implemented in the reviewed inference pipeline.
+
+Do not claim all three stages are operational until independently tested.
+
+---
+
+# 25. Raspberry Pi 5 Deployment
+
+Target:
+
+Raspberry Pi 5 with 8 GB RAM.
+
+The software has primarily been developed and tested on a computer.
+
+Actual Raspberry Pi execution has not yet been established.
+
+Do not assume that x86 compatibility guarantees ARM compatibility.
+
+## Deployment Requirements
+
+- 64-bit compatible operating system
+- Compatible Python version
+- ARM64-compatible dependencies
+- Reproducible environment
+- Controlled CPU thread usage
+- Memory monitoring
+- Temperature monitoring
+- Active cooling where necessary
+- Reliable power supply
+- Graceful process recovery
+- Offline inference support
+
+## Deployment Formats to Compare
+
+1. PyTorch FP32
+2. ONNX Runtime FP32
+3. ONNX quantized inference
+4. TensorFlow Lite or LiteRT FP32
+5. TensorFlow Lite or LiteRT INT8
+
+The original target was INT8 TFLite deployment.
+
+Do not assume it is the best runtime before benchmarking.
+
+Transformer and attention operations may create export or runtime
+compatibility challenges.
+
+Prioritize correct FP32 results before optimization.
+
+---
+
+# 26. Arducam Hawkeye 64 MP Camera Integration
+
+Camera:
+
+Arducam Hawkeye 64 MP Autofocus.
+
+Verify the exact camera model, driver support, kernel compatibility,
+camera software stack and supported capture modes on the actual Pi.
+
+Do not assume that every Raspberry Pi camera library supports the
+specific sensor and autofocus implementation.
+
+## Memory Considerations
+
+Approximately 64 million pixels.
+
+An uncompressed RGB uint8 image requires approximately:
+
+64,000,000 × 3 = 192 MB
+
+A float32 RGB representation requires approximately:
+
+64,000,000 × 3 × 4 = 768 MB
+
+This excludes additional intermediate buffers.
+
+Operations such as LAB conversion, connected components, feature
+extraction and floating-point processing may allocate substantial
+additional memory.
+
+## Required Design
+
+- Keep full-resolution capture separate from inference.
+- Use appropriately sized preview or detection images.
+- Preserve high-resolution details for selected regions.
+- Extract leaf regions before classification.
+- Avoid full-resolution float32 copies when unnecessary.
+- Avoid unbounded frame queues.
+- Reuse buffers where practical.
+- Monitor peak memory consumption.
+- Retain original captures for later evaluation when appropriate.
+
+Do not resize an entire 64 MP aerial scene directly to 224 × 224 and
+assume individual disease lesions remain detectable.
+
+Determine whether disease-level imaging is physically achievable from
+the intended capture conditions using actual camera samples.
+
+---
+
+# 27. Recommended Software Architecture
+
+Keep the existing repository understandable and maintainable.
+
+The previous project became unnecessarily complicated, leading to a
+rebuild through OpenCode.
+
+The project owner explicitly wants to avoid a repeat of that situation.
+
+Suggested logical separation:
+
+```text
+AGRI-GLIDE/
+│
+├── config/
+├── models/
+│   ├── hybrid.py
+│   └── deviation.py
+│
+├── data/
+│   ├── dataset.py
+│   └── transforms.py
+│
+├── training/
+│   ├── train.py
+│   └── losses.py
+│
+├── inference/
+│   ├── pipeline.py
+│   └── gate.py
+│
+├── export/
+│   └── export_onnx.py
+│
+├── server/
+├── scripts/
+├── tests/
+├── artifacts/
+├── knowledge_base/
+└── PROJECT_CONTEXT.md
+```
+
+This represents the existing high-level structure.
+
+Add modules only when they solve a real engineering problem.
+
+Avoid introducing unnecessary frameworks, abstraction layers,
+duplicate implementations, dashboards or documentation generators.
+
+---
+
+# 28. Fault Tolerance Requirements
+
+The project owner is especially concerned about software failure
+interrupting the entire project.
+
+Design the system so individual components can fail independently.
+
+## Camera Failure
+
+- Report the error.
+- Preserve previously captured images.
+- Retry using bounded recovery logic.
+- Avoid infinite restart loops.
+
+## Model Failure
+
+- Continue saving valid captured images where possible.
+- Record failed inference requests.
+- Preserve inputs for later processing.
+- Return an explicit error or unknown result.
+
+## Missing Baseline
+
+- Do not silently invent healthy references.
+- Return a meaningful status.
+- Use a validated fallback only when available.
+
+## Invalid Input
+
+- Reject unreadable images.
+- Reject invalid tensor shapes.
+- Reject nonfinite numerical features.
+- Avoid generating misleading predictions.
+
+## Resource Exhaustion
+
+- Bound image queues.
+- Monitor available memory.
+- Clean up temporary resources.
+- Handle storage exhaustion.
+- Avoid uncontrolled parallel inference.
+
+## Flight Independence
+
+The image processing application must remain independent of flight
+stabilization and safety-critical control.
+
+---
+
+# 29. Required Experimental Studies
+
+The project has research and funding objectives.
+
+The effectiveness of the custom architecture must be demonstrated
+through controlled experiments.
+
+## Ablation Study
+
+| Experiment | Architecture |
+|---|---|
+| A | CNN only |
+| B | CNN + Attention |
+| C | CNN + Attention + Transformer |
+| D | Numerical branch only |
+| E | CNN + Attention + Transformer + Deviation Engine |
+| F | Full model without crop-specific baseline |
+
+Keep comparison conditions consistent:
+
+- Dataset split
+- Training budget
+- Image preprocessing
+- Evaluation metrics
+- Random seeds
+- Hardware
+- Augmentation policy
+
+Measure:
+
+- Accuracy
+- Macro F1
+- Balanced accuracy
+- Per-class recall
+- Per-class precision
+- Confusion matrix
+- Calibration
+- Parameter count
+- Model size
+- Inference latency
+- Peak RAM usage
+- Field generalization
+- Failure and rejection rates
+
+Do not claim that the deviation engine improves performance until
+comparative evidence exists.
+
+---
+
+# 30. Historical Low-Recall Classes
+
+The audited evaluation summary identified several weak classes.
+
+Examples:
+
+| Class | Recall |
+|---|---:|
+| Apple Scab | 43.89% |
+| Rice Leaf Smut | 52.97% |
+| Tomato Early Blight | 40.62% |
+| Tomato Late Blight | 53.24% |
+| Wheat Common Root Rot | 46.24% |
+
+Inspect the complete evaluation summary for additional classes.
+
+Investigate:
+
+- Class imbalance
+- Incorrect labels
+- Similar disease appearances
+- Dataset source differences
+- Duplicate samples
+- Poor-quality images
+- Background shortcuts
+- Missing crop baselines
+
+Do not perform repeated model selection using the final test set.
+
+Reserve independent testing data for final evaluation.
+
+---
+
+# 31. Development Roadmap
+
+## Phase 0 — Preserve Existing Work
+
+- Inspect git status.
+- Check current branch and latest commit.
+- Identify uncommitted local modifications.
+- Preserve existing checkpoints.
+- Preserve ONNX artifacts.
+- Preserve training logs.
+- Preserve label mappings.
+- Preserve healthy baselines.
+- Create a separate stabilization branch when appropriate.
+
+Recommended branch:
+
+agrinet-stabilization
+
+Do not overwrite main.
+
+## Phase 1 — Reproduce Existing Bugs
+
+- Run existing automated tests.
+- Reproduce the frozen visual branch finding.
+- Reproduce the health target defect.
+- Reproduce crop baseline mismatch.
+- Reproduce ONNX disagreement.
+- Reproduce duplicate inference.
+- Record results.
+
+## Phase 2 — Correct Data and Training Logic
+
+- Standardize feature extraction.
+- Fix baseline selection.
+- Prevent target-derived crop leakage.
+- Correct health supervision.
+- Validate severity supervision.
+- Fix from-scratch visual training.
+- Establish proper checkpoint selection.
+- Improve dataset validation.
+- Improve reproducibility.
+
+## Phase 3 — Verify the Corrected Training Pipeline
+
+- Run small CPU smoke tests.
+- Confirm gradient flow.
+- Confirm parameter changes.
+- Overfit a small controlled dataset.
+- Verify loss behaviour.
+- Verify preprocessing consistency.
+- Verify reproducible training.
+- Check memory consumption.
+
+## Phase 4 — Controlled Retraining
+
+Begin full retraining only after the data and training pipeline passes
+verification.
+
+- Establish a disease-classification baseline.
+- Compare image-only and numerical-only models.
+- Train the hybrid architecture.
+- Record independent metrics.
+- Save best and latest checkpoints.
+- Evaluate model calibration.
+- Evaluate per-class performance.
+
+Full training requires access to the local dataset and sufficient
+compute resources.
+
+Avoid starting long or expensive training runs without informing
+the project owner.
+
+## Phase 5 — Export and Runtime Validation
+
+- Export the verified checkpoint.
+- Validate ONNX numerical equivalence.
+- Test quantization independently.
+- Compare model outputs.
+- Measure latency.
+- Create a reproducible deployment package.
+
+## Phase 6 — Raspberry Pi Validation
+
+- Verify Python and dependency compatibility.
+- Test using stored sample images.
+- Compare PC and Pi predictions.
+- Measure memory, temperature and latency.
+- Test sustained operation.
+- Verify graceful shutdown and recovery.
+
+## Phase 7 — Camera Integration
+
+- Verify camera driver compatibility.
+- Test image capture independently.
+- Verify autofocus.
+- Evaluate image quality.
+- Test appropriate processing resolutions.
+- Integrate capture and inference.
+- Preserve images even when inference fails.
+
+## Phase 8 — Field Evaluation
+
+- Collect real agricultural images.
+- Obtain reliable ground-truth annotations.
+- Compare field and laboratory performance.
+- Measure generalization.
+- Determine practical detection limitations.
+- Improve the dataset using real-world observations.
+
+## Phase 9 — Ground Sensor Extension
+
+- Develop ESP32 sensor acquisition.
+- Calibrate environmental sensors.
+- Establish communication protocol.
+- Implement rule-based decision support.
+- Collect synchronized agricultural data.
+- Develop a future data-driven decision model if justified.
+
+---
+
+# 32. Definition of Done
+
+The software is not considered deployment-ready solely because training
+accuracy is high.
+
+The following conditions should be satisfied.
+
+## Training
+
+- Visual branch updates verified.
+- Training and inference use compatible preprocessing.
+- Crop identity usage is explicitly documented.
+- Data leakage checks pass.
+- Missing baselines are handled.
+- Health targets are valid or disabled.
+- Severity supervision is valid or disabled.
+- Training is reproducible.
+
+## Inference
+
+- One network execution per prediction.
+- Invalid images are rejected appropriately.
+- Unknown inputs receive appropriate responses.
+- Feature vectors are finite.
+- Output dimensions are verified.
+- Confidence handling is tested.
+- Model and class mappings are compatible.
+
+## Export
+
+- Exported artifacts match the intended checkpoint.
+- Numerical equivalence tests pass.
+- Runtime dependencies are documented.
+- Model versions are recorded.
+
+## Raspberry Pi
+
+- Actual ARM64 execution is demonstrated.
+- Memory consumption is measured.
+- Thermal behaviour is measured.
+- Camera operation is demonstrated.
+- Sustained operation is tested.
+- Failure recovery is tested.
+
+## Agricultural Validation
+
+- Real field imagery is evaluated.
+- Per-class performance is reported.
+- Limitations are documented.
+- Agricultural claims are supported by evidence.
+
+---
+
+# 33. Instructions for Codex CLI
+
+You are assisting with an existing engineering research project.
+
+The project owner wants a reliable, maintainable system and wants to
+understand the engineering decisions being made.
+
+## General Development Rules
+
+1. Read the existing source code before modifying it.
+2. Verify this document against the current repository.
+3. Preserve existing architecture wherever practical.
+4. Do not unnecessarily rewrite the complete project.
+5. Do not introduce unrelated features.
+6. Do not silently change model architecture.
+7. Do not silently change feature definitions.
+8. Do not fabricate training results.
+9. Do not claim tests passed unless actually executed.
+10. Clearly distinguish verified facts from hypotheses.
+11. Keep changes small and logically separated.
+12. Add regression tests for confirmed bugs.
+13. Prefer simple, maintainable implementations.
+14. Explain important changes in understandable language.
+15. Preserve the original model artifacts.
+16. Avoid deleting user data or uncommitted work.
+17. Never expose credentials or personal secrets.
+18. Do not automatically publish private datasets.
+19. Keep flight control independent of AI development.
+20. Check Raspberry Pi compatibility before introducing dependencies.
+21. Do not generate unnecessary reports, presentations or duplicate files.
+22. Maintain backward compatibility where practical.
+23. Document unavoidable breaking changes.
+24. Never manipulate evaluation procedures to inflate accuracy.
+25. Prioritize scientific validity and operational reliability.
+
+## Git Workflow
+
+- Inspect the working tree before starting.
+- Respect existing user modifications.
+- Work on a dedicated development branch.
+- Preserve the original main branch.
+- Use meaningful commits.
+- Do not force-push.
+- Do not delete old checkpoints.
+- Do not merge into main without the project owner's authorization.
+- Do not overwrite deployment artifacts without versioning.
+
+## Reporting Format
+
+After each development milestone, provide:
+
+1. What was investigated.
+2. What problems were confirmed.
+3. What files were modified.
+4. Why each change was necessary.
+5. What tests were executed.
+6. Exact test results.
+7. Remaining issues.
+8. Recommended next step.
+
+Do not overwhelm the project owner with unnecessary boilerplate.
+
+---
+
+# 34. First Task for Codex CLI
+
+Start with the existing repository.
+
+Do not begin a full rewrite or expensive training run.
+
+Execute the following initial tasks:
+
+1. Read PROJECT_CONTEXT.md.
+2. Inspect the repository and current Git state.
+3. Inspect local hardware and Python environment.
+4. Determine whether the original dataset is accessible.
+5. Identify existing model checkpoints and training logs.
+6. Locate existing project dependencies.
+7. Check whether the repository differs from commit bea7363.
+8. Establish a safe development branch.
+9. Run existing automated tests.
+10. Reproduce the previously identified critical defects.
+11. Create regression tests for confirmed defects.
+12. Prepare a prioritized implementation plan.
+13. Begin correcting confirmed defects incrementally.
+14. Preserve existing checkpoints and historical results.
+
+The first development milestone is a scientifically valid and
+reproducible training and inference pipeline.
+
+The second milestone is reliable Raspberry Pi deployment.
+
+The third milestone is real agricultural field validation.
+
+Do not prioritize achieving an impressive accuracy percentage at the
+expense of valid methodology.
+
+---
+
+# 35. Long-Term Project Vision
+
+AGRI-GLIDE aims to become an affordable, offline-capable, intelligent
+agricultural monitoring platform combining embedded systems, aerial
+imaging, explainable AI and environmental sensing.
+
+The key research question is whether combining learned visual features
+with crop-specific numerical deviation information improves agricultural
+disease recognition and interpretability.
+
+The system should ultimately help agricultural users identify areas
+requiring attention and support informed agricultural decisions.
+
+The project owner intends to pursue college funding and potentially
+further research and development.
+
+Reliability, reproducibility and real-world usefulness are the primary
+priorities.
+
+---
+
+END OF PROJECT CONTEXT
