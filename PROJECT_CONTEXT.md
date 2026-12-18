@@ -1927,4 +1927,126 @@ clean-subset overfit and design matched ablations before full retraining.
 
 ---
 
+# 38. Known-crop deviation mode and CPU preparation, 2026-12-18
+
+The v1 split is unchanged. No full training or model evaluation on the reserved
+test partition was performed. Use training.overnight for this experiment.
+training.train remains the earlier comparison workflow.
+
+## Reproduction and expo operation
+
+From the project root, the following command explicitly starts five epochs.
+It initializes the original hybrid model from scratch with 56 eligible outputs.
+
+```bash
+export AGRIGLIDE_DATA_DIR="$HOME/AGRI_GLIDE_1-main/AGRI_GLIDE_1-main/dataset/combined"
+.venv/bin/python -m training.overnight --start
+```
+
+Save the printed run directory. Ctrl+C requests a stop after the current
+batch. Resume with the same dataset environment variable and the actual path.
+
+```bash
+.venv/bin/python -m training.overnight --resume artifacts/runs/known-v4-RUN_ID
+```
+
+Recovery uses latest.pth with AdamW state, epoch permutation offset, partial
+loss, Torch RNG and history. Atomic saves occur every 2,000 training images,
+at a requested stop and around validation. Interrupted validation restarts.
+Do not run concurrent writers on one directory. best.pth is chosen by
+validation macro F1. history.json and training.png track training loss,
+validation accuracy and macro F1 before inference gating. Multithreaded
+execution can diverge numerically on this host.
+
+Once trained, set AGRIGLIDE_CHECKPOINT to that run's best.pth before server
+startup or pass it to InferencePipeline. The bundled checkpoint still uses
+the historical contract. Pass an independently selected crop to predict.
+Missing metadata or references fail explicitly. A prediction for a different
+crop is rejected. No disease ID is passed as an inference input. The same
+crop argument can later receive an independently verified detector output.
+There is no YOLO or dashboard change. Existing ONNX export does not accept v4.
+
+## Reference and numerical contract
+
+config/healthy-v4.json contains population mean, standard deviation, median
+and unscaled median absolute deviation for every feature of 15 crops.
+Regenerate to a fresh file with python -m scripts.healthy_references OUTPUT.
+All 16,903 healthy examples came from train.csv only, before augmentation,
+using v1 paired RGB crops. These are sample-weighted references. Related
+training views may weight a leaf more than once. Validation and inference
+use the same frozen statistics. The RGB normalization retains v1 train-only
+moments. No validation or test samples were used for either fit.
+
+- 0–5 are hue mean, spread and peak plus saturation, brightness and the
+  low-saturation fraction. Hue is linear and can wrap. Lighting matters.
+- 6–8 are normalized LAB channels. 9 and 10 are absolute a and b differences
+  from the crop median. 11 is within-image scaled excess green. 12 is its
+  absolute departure from the healthy median. This avoids a small denominator.
+- 13 and 14 are the RGB green/red index and red-green ratio. They are strongly
+  correlated. 15 averages 9, 10 and 12 as an experimental color deviation.
+  The legacy CDI field name is retained. It is not a validated disease score.
+- 16–20 describe GLCM contrast, correlation, energy, homogeneity and entropy.
+  21–22 describe uniform LBP and entropy. Texture can capture background.
+- 23–25 are low-excess-green area, capped component count and mean component
+  size. Mask fallback and saturation can distort these lesion proxies.
+
+First fit the primitive medians. Then derive 9, 10, 12 and 15 for each healthy
+sample and fit their actual distributions. Concatenate 26 current values,
+26 healthy medians and 26 signed departures. For each difference d, use
+d / (abs(d) + max(1.4826 × MAD, 0.01)). The floor is a scale guard for
+normalized measurements. 22 of 390 crop-feature MADs were zero. v3 retains
+the earlier 22-feature comparison. The v4 engine is used in both the loader
+and inference. Never mix checkpoints across versions.
+
+## Eligibility and provenance
+
+54,167 training and 11,615 validation images remain. Each comes from a
+v1 class with a measured healthy crop reference. The v1 crop column comes
+from dataset organization and simulates perfect crop metadata. It cannot
+validate an autonomous crop detector. Healthy-only crops can make disease
+metrics look better. Individual diagnoses still lack independent verification.
+
+Rice, Orange and Squash have no healthy training samples. No reference was
+imputed and their five classes are excluded. A direct comparison with
+[Sethy's Rice Leaf Disease Image Samples v2](https://data.mendeley.com/datasets/fwcj7stb8r/2)
+found all 1,460 original local Leafsmut files by SHA-256 under Blast.
+1,440 matched by filename too. The downloaded 7z matched the repository's
+published SHA-256 b2d5fbef5a8ef6adefa04a83be7ee5150091f412d40162ecdf9fd2b1b5e24aaf.
+This resolves provenance only. No files or labels were changed.
+
+## Verification
+
+CPU FP32 channels-last, AdamW at 0.0003, disease cross-entropy only.
+Short training trials in images/s with zero loader workers follow.
+
+| Batch | 1 thread | 2 | 4 | 8 |
+|---|---:|---:|---:|---:|
+| 4 | 6.44 | 8.95 | 10.66 | 1.89 |
+| 8 | 6.65 | 9.21 | 10.27 | 3.54 |
+| 16 | 7.00 | 9.11 | 10.57 | 7.45 |
+
+With batch four and four threads, 128-image trials measured 11.77 with no
+workers, 12.33–13.12 with one and 12.66–12.67 with two. Two workers were
+selected for consistency. Validation measured 28.31 images/s cold and
+47.08 warm. Only validation vectors are cached. Training applies deterministic
+epoch-specific flips before both branches. Estimated five-epoch compute
+time is 6.3 hours. Allow longer for heat, disk and other workloads. CPU
+package readings reached 94°C during engineering work. Overnight stability
+is untested. Reproduce with python -m training.cpu_check and --sustained.
+
+python -m training.memorize used 16 different groups per apple class, 64
+images total, fixed views, dropout disabled, full 56-way model and batch
+eight. Same-sample evaluation reached 64/64 on pass 11, loss 4.1164 → 0.1104.
+52 inputs varied and the 26 apple reference slots were constant as expected.
+First-step parameter change norms were 0.01470 stem, 0.00959 SE, 0.01025
+CBAM, 0.26482 Transformer attention and 0.03419 numerical. This checks
+capacity, not generalization or the incremental value of deviations.
+
+41 tests passed with one existing ONNX axis warning. A separate 12-train,
+8-validation recovery check resumed after four samples, generated the graph
+and loaded a temporary best checkpoint through v4 inference. These temporary
+weights were discarded. No production v4 checkpoint has been trained.
+
+---
+
 END OF PROJECT CONTEXT

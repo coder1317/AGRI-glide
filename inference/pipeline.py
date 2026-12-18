@@ -3,13 +3,13 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from config import Config
 from data.transforms import PAIRED_VERSION, get_val_transform, paired_crop, normalize
 from data.manifest import validate_norm
-from models.deviation import FEATURE_VERSION, measured_features
+from models.deviation import FEATURE_VERSION, measured_features, KNOWN_VERSION, KnownCropEngine, known_labels
 from models import HybridModel, DeviationEngine
 from inference.gate import is_likely_leaf, apply_gate
 
 class InferencePipeline:
     def __init__(self, checkpoint=None):
-        self.checkpoint = checkpoint or Config.CHECKPOINT
+        self.checkpoint = checkpoint or os.getenv("AGRIGLIDE_CHECKPOINT") or Config.CHECKPOINT
         self.cfg=Config()
         self.device=torch.device('cuda' if torch.cuda.is_available() else 'cpu')
         self.model=None; self.engine=None; self.label_map={}
@@ -31,14 +31,23 @@ class InferencePipeline:
             ckpt = torch.load(self.checkpoint, map_location="cpu", weights_only=True)
             self.legacy = "features" not in ckpt
             self.version = ckpt.get("features", "legacy-known-crop")
-            if self.version == PAIRED_VERSION:
+            if self.version in (PAIRED_VERSION, KNOWN_VERSION):
                 self.norm = ckpt["normalization"]
                 validate_norm(self.norm)
-            if self.legacy:
+            if self.version == KNOWN_VERSION:
+                self.engine = KnownCropEngine(ckpt["references"])
+                labels = known_labels({v:k for k,v in self.label_map.items()})
+                if (labels != ckpt["label_map"] or ckpt["references"]["train_sha256"] != self.norm["train_sha256"]
+                        or ckpt.get("tasks") != ["disease"]):
+                    raise ValueError("Invalid known-crop checkpoint")
+                self.label_map = {v:k for k,v in labels.items()}
+            elif self.legacy:
                 self.engine = DeviationEngine(self.cfg.BASELINES)
             elif (self.version not in (FEATURE_VERSION,PAIRED_VERSION) or
                   ckpt.get("label_map") != {v:k for k,v in self.label_map.items()}):
                 raise ValueError("Incompatible feature version or labels")
+            if ckpt.get("resume_only"):
+                raise ValueError("Use best.pth for inference")
             if ckpt.get("quick_test"):
                 raise ValueError("Smoke checkpoints are not for inference")
             n=len(self.label_map)
@@ -76,6 +85,8 @@ class InferencePipeline:
             return {"success": False, "error": f"Model not loaded: {self.load_error}"}
         start = time.perf_counter()
         try:
+            if self.version == KNOWN_VERSION:
+                crop = self.engine.key(crop)
             img = self._to_rgb_array(image)
             decoded = time.perf_counter()
             if img.shape[0] * img.shape[1] > 4096 * 4096:
@@ -84,14 +95,14 @@ class InferencePipeline:
             if not ok:
                 return {"success": True, "accepted": False, "quality_reasons": reasons,
                         "gate": apply_gate({}, leaf_ok=False, quality_reasons=reasons)}
-            if self.version == PAIRED_VERSION:
+            if self.version in (PAIRED_VERSION, KNOWN_VERSION):
                 img = paired_crop(img, False)
                 visual = normalize(img, self.norm)
             else:
                 visual = self._preprocess_array(img)
             x = visual.unsqueeze(0).to(self.device)
             prepared = time.perf_counter()
-            if self.legacy:
+            if self.engine is not None:
                 vec = self.engine.features(img, crop)
             else:
                 vec = measured_features(img)
@@ -108,10 +119,15 @@ class InferencePipeline:
         top = [{"disease": self.label_map[i], "confidence": float(probs[i])}
                for i in probs.argsort(descending=True)[:5].tolist()]
         gate = apply_gate({"disease_conf": top[0]["confidence"]})
+        if self.version == KNOWN_VERSION and top[0]["disease"].partition("___")[0].lower() != crop:
+            gate = {"status":"UNKNOWN","message":"Predicted crop conflicts with supplied crop"}
         result = dict(success=True, accepted=gate["status"] == "OK", gate=gate,
                       green_fraction=round(gf, 4), is_likely_leaf=True, quality_reasons=reasons,
                       features=self.version,
                       experimental=True)
+        if self.version == KNOWN_VERSION:
+            result.update(crop=crop, deviation_signature=dict(zip(
+                self.engine.names, vec[52:].tolist())))
         if result["accepted"]:
             result.update(disease=top[0]["disease"], disease_conf=top[0]["confidence"], top5=top)
             entry = self.kb.get("diseases", {}).get(result["disease"], {})

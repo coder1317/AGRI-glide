@@ -59,7 +59,7 @@ def extract_26_params(img_rgb):
                    F16,F17,F18,F19,F20,F21,F22,F23,F24,F25], dtype=np.float32)
     return np.clip(fv,0.0,1.0)
 
-# New runs use measured features only. Reserved slots are padding, never
+# Comparison runs use measured features only. Reserved slots are padding, never
 # interpreted as healthy references or passed to the deviation calculation.
 FEATURE_VERSION = "rgb-measured-v2"
 
@@ -119,3 +119,77 @@ class DeviationEngine:
     def green_fraction(self, img_rgb):
         mask = segment_leaf(img_rgb)
         return float(np.sum(mask>0)/mask.size)
+
+KNOWN_VERSION = "rgb-known-v4"
+MISSING_CROPS = {"rice", "orange", "squash"}
+
+
+def derive(raw, center):
+    """All inputs are normalized. Derive color departures without dividing by hue/ExG."""
+    x = np.asarray(raw, dtype=np.float64).copy()
+    if x.shape[-1:] != (26,) or not np.isfinite(x).all() or np.any((x < 0) | (x > 1)):
+        raise ValueError("Invalid RGB measurements")
+    for target, source in ((9, 7), (10, 8), (12, 11)):
+        x[..., target] = np.abs(x[..., source] - center[source])
+    # Equal-weight color departure, not a calibrated severity or health target.
+    x[..., 15] = x[..., [9, 10, 12]].mean(axis=-1)
+    return x
+
+
+def fit_reference(raw):
+    if len(raw) == 0:
+        raise ValueError("No healthy training samples")
+    x = derive(raw, np.median(raw, axis=0))
+    median = np.median(x, axis=0)
+    return dict(count=len(x), mean=x.mean(0).tolist(), std=x.std(0).tolist(),
+                median=median.tolist(), mad=np.median(np.abs(x-median), axis=0).tolist())
+
+
+class KnownCropEngine:
+    """v4 feature contract. Crop is supplied by the caller, never a disease prediction."""
+    names = PARAM_NAMES
+
+    def __init__(self, references):
+        self.centers = {}
+        self.scales = {}
+        if references["version"] != KNOWN_VERSION or references["split"] != "train":
+            raise ValueError("Incompatible healthy references")
+        if references["names"] != PARAM_NAMES or not references["crops"]:
+            raise ValueError("Incompatible feature order or empty reference set")
+        for crop, stats in references["crops"].items():
+            values = np.array([stats[k] for k in ("mean","std","median","mad")], np.float64)
+            key = crop.strip().lower()
+            if (values.shape != (4,26) or not np.isfinite(values).all()
+                    or np.any((values < 0) | (values > 1)) or stats["count"] <= 0
+                    or key in MISSING_CROPS or not key or key in self.centers):
+                raise ValueError(f"Invalid healthy reference for {crop}")
+            self.centers[key] = values[2]
+            # Scale floor is a numerical guard, not a replacement measurement.
+            self.scales[key] = np.maximum(1.4826*values[3], 0.01)
+
+    def key(self, crop):
+        if not isinstance(crop, str) or not crop.strip():
+            raise ValueError("Select a known crop before analysis")
+        key = crop.strip().lower()
+        key = {"corn":"corn_(maize)", "maize":"corn_(maize)", "cherry":"cherry_(including_sour)",
+               "bell pepper":"pepper,_bell"}.get(key,key)
+        if key not in self.centers:
+            raise ValueError(f"No healthy training reference for {crop}")
+        return key
+
+    def vector(self, raw, crop):
+        key = self.key(crop)
+        median = self.centers[key]
+        current = derive(raw, median)
+        delta = current - median
+        signed = delta / (self.scales[key] + np.abs(delta))
+        return np.concatenate((current, median, signed)).astype(np.float32)
+
+    def features(self, rgb, crop):
+        return self.vector(extract_26_params(rgb), crop)
+
+
+def known_labels(label_map):
+    labels = [k for k in sorted(label_map, key=label_map.get)
+              if k.partition("___")[0].lower() not in MISSING_CROPS]
+    return {label:i for i,label in enumerate(labels)}
