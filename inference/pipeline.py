@@ -31,6 +31,7 @@ class InferencePipeline:
             ckpt = torch.load(self.checkpoint, map_location="cpu", weights_only=True)
             self.legacy = "features" not in ckpt
             self.version = ckpt.get("features", "legacy-known-crop")
+            self.epoch = ckpt.get("epoch")
             if self.version in (PAIRED_VERSION, KNOWN_VERSION):
                 self.norm = ckpt["normalization"]
                 validate_norm(self.norm)

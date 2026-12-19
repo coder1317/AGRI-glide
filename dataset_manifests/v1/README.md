@@ -123,7 +123,7 @@ directory. Use the verified local path on this computer.
 
 ```bash
 source .venv/bin/activate
-export AGRIGLIDE_DATA_DIR="$HOME/AGRI_GLIDE_1-main/AGRI_GLIDE_1-main/dataset/combined"
+export AGRIGLIDE_DATA_DIR="/path/to/dataset/combined"
 python -m scripts.check_manifest dataset_manifests/v1
 python -m pytest -q
 python -m training.train --manifest dataset_manifests/v1 --quick_test

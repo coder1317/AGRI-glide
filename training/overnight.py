@@ -1,4 +1,4 @@
-"""Five-epoch CPU run for the v4 known-crop model. Requires explicit opt-in."""
+"""Resumable CPU run for the v4 known-crop model. Requires explicit opt-in."""
 import argparse
 import json
 import signal
@@ -13,6 +13,7 @@ from tqdm import tqdm
 
 from config import Config
 from data.known import KnownDataset, contract
+from models.hybrid import HybridModel
 from training.cpu_check import fresh, update
 
 
@@ -24,14 +25,17 @@ def metrics(matrix):
 
 def report(run, history):
     (run/"history.json").write_text(json.dumps(history,indent=2)+"\n")
-    graph = Image.new("RGB",(840,300),"white")
-    pen = ImageDraw.Draw(graph)
+    width = max(275, 75 + 50*(len(history)-1))
+    stacked = len(history) > 10
+    graph = Image.new("RGB", (width+15,900) if stacked else (3*width+15,300), "white")
     for i,key in enumerate(("train_loss","validation_accuracy","macro_f1")):
-        left = 30+275*i
+        panel = Image.new("RGB", (width, 300), "white")
+        pen = ImageDraw.Draw(panel)
+        left = 30
         values = [r[key] for r in history]
         ceiling = max(values+[1]) if i==0 else 1
         pen.text((left,10),key.replace("_"," "),fill="black")
-        pen.line([(left,40),(left,250),(left+215,250)],fill="grey")
+        pen.line([(left,40),(left,250),(left+width-60,250)],fill="grey")
         pen.text((left-25,35),f"{ceiling:.1f}",fill="black")
         points = [(left+50*k,250-210*v/ceiling) for k,v in enumerate(values)]
         if len(points)>1:
@@ -40,7 +44,10 @@ def report(run, history):
             pen.ellipse((x-3,y-3,x+3,y+3),fill="#126041")
             pen.text((x,260),str(k+1),fill="black")
             pen.text((x,y-16),f"{values[k]:.3f}",fill="black")
-    graph.save(run/"training.png")
+        graph.paste(panel, (0, 300*i) if stacked else (width*i, 0))
+    tmp = run / "training.partial.png"
+    graph.save(tmp)
+    tmp.replace(run / "training.png")
 
 
 def save(path,state):
@@ -49,29 +56,56 @@ def save(path,state):
     tmp.replace(path)
 
 
-def run_training(run, spec, train, val, stop, resume=False, workers=2, epochs=5):
-    model,opt = fresh(len(spec["label_map"]))
+def restore_training(latest, spec):
+    state = torch.load(latest, map_location="cpu", weights_only=True)
+    if not state.get("resume_only") or any(state[k] != v for k, v in spec.items()):
+        raise ValueError("Incompatible checkpoint")
+    # Bind the optimizer only after assigning the saved tensors.
+    with torch.device("meta"):
+        model = HybridModel(len(spec["label_map"]))
+    model.load_state_dict(state["model_state_dict"], assign=True)
+    opt = torch.optim.AdamW(model.parameters())
+    opt.load_state_dict(state["optimizer"])
+    torch.set_rng_state(state["rng"])
+    return model, opt, state["progress"]
+
+
+def patience_exhausted(history, patience):
+    # Reconstruct from completed validations. A tie does not replace best.pth.
+    if patience is None or len(history) <= patience:
+        return False
+    best = max(range(len(history)), key=lambda i: history[i]["macro_f1"])
+    return len(history) - 1 - best >= patience
+
+
+def run_training(run, spec, train, val, stop, resume=False, workers=2, epochs=5, patience=None):
     latest = run/"latest.pth"
     progress = dict(history=[],offset=0,loss_sum=0.)
     if resume:
-        state = torch.load(latest,map_location="cpu",weights_only=True)
-        if not state.get("resume_only") or any(state[k]!=v for k,v in spec.items()):
-            raise ValueError("Incompatible checkpoint")
-        model.load_state_dict(state["model_state_dict"])
-        opt.load_state_dict(state["optimizer"])
-        torch.set_rng_state(state["rng"])
-        progress = state["progress"]
-        del state
+        model, opt, progress = restore_training(latest, spec)
         if progress["history"]:
             report(run,progress["history"])
+        if len(progress["history"]) >= epochs:
+            print("Target already reached. Use --epochs with a larger total on a copy.")
+            return
     elif latest.exists() or (run/"best.pth").exists():
         raise FileExistsError(latest)
+    else:
+        model,opt = fresh(len(spec["label_map"]))
 
-    def checkpoint():
-        save(latest,dict(**spec,model_state_dict=model.state_dict(),optimizer=opt.state_dict(),
+    if patience is None:
+        patience = progress.get("patience")
+    if patience is not None:
+        progress["patience"] = patience
+
+    def checkpoint(path=latest):
+        save(path,dict(**spec,model_state_dict=model.state_dict(),optimizer=opt.state_dict(),
                          rng=torch.get_rng_state(),progress=progress,resume_only=True))
 
     history = progress["history"]
+    if patience_exhausted(history, patience):
+        print("Early stopping already reached at epoch", len(history))
+        return
     for epoch in range(len(history),epochs):
         train.epoch = epoch
         order = torch.randperm(len(train),generator=torch.Generator().manual_seed(42+epoch)).tolist()
@@ -103,12 +137,22 @@ def run_training(run, spec, train, val, stop, resume=False, workers=2, epochs=5)
         row = dict(epoch=epoch+1,train_loss=progress["loss_sum"]/len(train),
                    validation_accuracy=accuracy,macro_f1=f1)
         print(row,flush=True)
-        if f1 > max((r["macro_f1"] for r in history),default=-1):
-            save(run/"best.pth",dict(**spec,model_state_dict=model.state_dict(),**row))
+        improved = f1 > max((r["macro_f1"] for r in history),default=-1)
+        snapshot = dict(**spec,model_state_dict=model.state_dict(),**row)
+        if improved:
+            save(run/"best.pth",snapshot)
         history.append(row)
         progress.update(offset=0,loss_sum=0.)
+        if row["epoch"] == 15:
+            save(run / "epoch15.pth", snapshot)
+            checkpoint(run / "epoch15-resume.pth")
         checkpoint()
         report(run,history)
+        if patience_exhausted(history, patience):
+            print(f"Early stopping at epoch {epoch+1} after {patience} validations without a new best macro F1.")
+            return
+        if stop():
+            return
 
 
 def main():
@@ -116,7 +160,13 @@ def main():
     action = parser.add_mutually_exclusive_group(required=True)
     action.add_argument("--start",action="store_true")
     action.add_argument("--resume",type=Path,metavar="RUN_DIRECTORY")
+    parser.add_argument("--epochs",type=int,default=5,help="Total epochs including completed history (default 5)")
+    parser.add_argument("--patience", type=int, help="Stop after this many epochs without a higher validation macro F1")
     args = parser.parse_args()
+    if args.epochs < 1:
+        parser.error("--epochs must be positive")
+    if args.patience is not None and args.patience < 1:
+        parser.error("--patience must be positive")
     torch.set_num_threads(4)
     cv2.setNumThreads(1)
     spec = contract()
@@ -134,7 +184,8 @@ def main():
 
     signal.signal(signal.SIGINT,request_stop)
     signal.signal(signal.SIGTERM,request_stop)
-    run_training(run,spec,train,val,lambda:stopping,resume=bool(args.resume))
+    run_training(run,spec,train,val,lambda:stopping,resume=bool(args.resume),epochs=args.epochs,
+                 patience=args.patience)
     if stopping:
         print("Stopped. Resume with --resume",run)
 

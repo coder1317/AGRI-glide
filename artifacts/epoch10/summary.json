@@ -1,0 +1,92 @@
+{
+  "images": 11615,
+  "paired_delta_95": {
+    "groups": 6337,
+    "accuracy": [
+      0.04732316827181979,
+      0.07394260533586013
+    ],
+    "macro_f1": [
+      0.06830346908062607,
+      0.09975686788015517
+    ]
+  },
+  "5": {
+    "accuracy": 0.6394317692638829,
+    "macro_f1": 0.4958798432943536,
+    "correct": 7427,
+    "macro_precision": 0.5733887614185159,
+    "macro_recall": 0.548948133674912,
+    "balanced_accuracy": 0.548948133674912,
+    "weighted_precision": 0.6750471159832151,
+    "weighted_recall": 0.6394317692638829,
+    "weighted_f1": 0.5915175735936486,
+    "healthy_recall": 0.9266409266409267,
+    "diseased_recall": 0.9538114907998498,
+    "binary_accuracy": 0.9453293155402497,
+    "binary_actual_by_predicted": [
+      [
+        3360,
+        266
+      ],
+      [
+        369,
+        7620
+      ]
+    ],
+    "binary_excluding_healthy_only": [
+      [
+        2521,
+        262
+      ],
+      [
+        369,
+        7620
+      ]
+    ],
+    "wrong_crop": 230,
+    "at_least_90": 421,
+    "errors_at_least_90": 0,
+    "errors_at_least_95": 0,
+    "error_groups": 0
+  },
+  "10": {
+    "accuracy": 0.6993542832544124,
+    "macro_f1": 0.5831070031185591,
+    "correct": 8123,
+    "macro_precision": 0.6178236611626026,
+    "macro_recall": 0.6224567950922976,
+    "balanced_accuracy": 0.6224567950922976,
+    "weighted_precision": 0.6917099655192611,
+    "weighted_recall": 0.6993542832544124,
+    "weighted_f1": 0.662113773734219,
+    "healthy_recall": 0.9205736348593492,
+    "diseased_recall": 0.9707097258730755,
+    "binary_accuracy": 0.9550581145071029,
+    "binary_actual_by_predicted": [
+      [
+        3338,
+        288
+      ],
+      [
+        234,
+        7755
+      ]
+    ],
+    "binary_excluding_healthy_only": [
+      [
+        2500,
+        283
+      ],
+      [
+        234,
+        7755
+      ]
+    ],
+    "wrong_crop": 162,
+    "at_least_90": 2435,
+    "errors_at_least_90": 12,
+    "errors_at_least_95": 2,
+    "error_groups": 6
+  }
+}

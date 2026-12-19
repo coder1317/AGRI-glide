@@ -25,3 +25,10 @@ dataset/
 .dataset-cache/
 dataset_manifests/*
 !dataset_manifests/v1/
+
+# Keep new model weights and local scratch files out of milestone commits.
+*.pth
+*.pt
+*.ckpt
+.pytest_cache/
+.~lock.*#

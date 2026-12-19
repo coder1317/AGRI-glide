@@ -1,6 +1,7 @@
 import os, sys, time, json
 from pathlib import Path
 from contextlib import asynccontextmanager
+from html import escape
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import numpy as np
 from fastapi import FastAPI, Form, File, UploadFile, HTTPException
@@ -9,6 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from io import BytesIO
 from config import Config
 from inference.pipeline import InferencePipeline
+from models.deviation import KNOWN_VERSION
 
 pipeline = None
 @asynccontextmanager
@@ -35,7 +37,17 @@ def health():
 def index():
     status = "loaded" if (pipeline and pipeline.loaded) else "unloaded"
     html = INDEX_HTML.replace("__STATUS__", status)
-    return HTMLResponse(html)
+    control = '<label>Known crop for legacy models <input id="crop"></label>'
+    if pipeline and pipeline.loaded and pipeline.version == KNOWN_VERSION:
+        crops = sorted({label.partition("___")[0] for label in pipeline.label_map.values()})
+        options = "".join(f'<option value="{escape(c)}">{escape(c.replace("_", " "))}</option>'
+                          for c in crops)
+        control = (f'<p>AGRINet · {KNOWN_VERSION} · Epoch {escape(str(pipeline.epoch))}</p>'
+                   '<label>Known crop <select id="crop" required>'
+                   '<option value="">Select a crop</option>' + options + '</select></label>'
+                   '<p>Choose the actual crop before uploading a single leaf. '
+                   'Experimental predictions depend on this choice.</p>')
+    return HTMLResponse(html.replace("__CROP_CONTROL__", control))
 
 @app.post("/api/predict")
 async def predict(file: UploadFile = File(...), crop: str = Form("")):

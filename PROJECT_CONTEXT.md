@@ -1939,7 +1939,7 @@ From the project root, the following command explicitly starts five epochs.
 It initializes the original hybrid model from scratch with 56 eligible outputs.
 
 ```bash
-export AGRIGLIDE_DATA_DIR="$HOME/AGRI_GLIDE_1-main/AGRI_GLIDE_1-main/dataset/combined"
+export AGRIGLIDE_DATA_DIR="/path/to/dataset/combined"
 .venv/bin/python -m training.overnight --start
 ```
 
@@ -2048,5 +2048,177 @@ and loaded a temporary best checkpoint through v4 inference. These temporary
 weights were discarded. No production v4 checkpoint has been trained.
 
 ---
+
+# 39. First five known-crop epochs and continuation, 2026-12-19
+
+The local run under artifacts/runs/known-v4-ofhxijio completed five epochs.
+Keep that directory unchanged. Its sibling with suffix -audit holds separate
+read-only copies epoch4.pth (best, inference) and epoch5.pth (latest, resume).
+Verify both against the original from the repository root with
+`sha256sum -c artifacts/runs/known-v4-ofhxijio-audit/SHA256SUMS`.
+All three run directories are local and ignored by Git.
+
+The epoch 5 state has zero partial loss and offset. AdamW has 67,710 steps
+on each of 116 active parameter tensors, finite moments, LR 0.0003,
+betas (0.9, 0.999), epsilon 1e-8 and weight decay 0.0001. No scheduler
+is configured. From epoch 4 to 5 all 98 visual, 10 numerical, 6 fusion
+and 2 disease tensors changed, including SE, CBAM and Transformer.
+The six auxiliary tensors remained unchanged as intended.
+
+The old CLI always targeted five epochs. The new --epochs counts completed
+epochs too. The -to10 directory was seeded with independent copies of
+best, latest and history. Use this command only when ready to train.
+Reuse it after interruption. The epoch 4 best persists until beaten on
+macro F1. Allow about seven hours based on the original run timestamps.
+
+```bash
+export AGRIGLIDE_DATA_DIR="/path/to/dataset/combined"
+.venv/bin/python -m training.overnight --resume artifacts/runs/known-v4-ofhxijio-to10 --epochs 10
+```
+
+Resume assigns saved weights before binding AdamW and restores optimizer
+state and Torch RNG. Keep the original rgb-known-v4 contract, batch four,
+two training workers, zero validation workers and four Torch threads.
+The reserved test partition remains untouched.
+
+## Validation only
+
+With the same data environment, reproduce the validation cache and reports.
+
+```bash
+a=artifacts/runs/known-v4-ofhxijio-audit
+.venv/bin/python -m scripts.known_validation "$a"
+.venv/bin/python -m scripts.known_report "$a"
+```
+
+Both checkpoints exactly reproduced the saved results on 11,615 validation
+images. The epoch4 and epoch5 folders contain count matrices (actual rows),
+class metrics (undefined ratios set to zero), exact accuracy by crop,
+directional confusions and binary metrics collapsed from disease labels.
+These are ungated predictions. No auxiliary health output was used.
+
+| Epoch | Accuracy | Macro F1 | Binary accuracy | Diseased recall |
+|---|---:|---:|---:|---:|
+| 4 | 62.26% | 50.90% | 93.60% | 96.66% |
+| 5 | 63.94% | 49.59% | 94.53% | 95.38% |
+
+The 28 classes with 31–262 validation images lost 88 correct predictions
+and 5.94 points of mean F1. The 28 with 264–303 gained 283 and 3.32 points.
+All 76 mango gall midge and 75 mango powdery mildew images went to sooty
+mould at epoch 5. Cotton curl virus also fell to zero recall. Corn confusion
+reversed direction between northern leaf blight and gray leaf spot.
+The paired 95% bootstrap interval for macro F1 change spans −2.55 to +1.18
+points (2,000 resamples of 6,337 v1 groups, seed 42). This describes sample
+uncertainty only. One decline does not establish overfitting.
+
+Choosing the most frequent training class per supplied crop scored 32.19%.
+Holding the image fixed and recomputing v4 for all 14 incorrect references
+per image changed 97.09% / 97.94% of predictions at epochs 4 / 5. At epoch 5,
+83.49% followed the incorrect crop and 33.57% switched binary status.
+Even restricting both predictions to true-crop classes, epoch 5 accuracy
+fell from 65.68% to 48.01%. This diagnostic uses oracle crop information.
+It measures sensitivity to metadata errors, not field accuracy or the
+benefit of deviations. Require independently reliable crop selection.
+
+# 40. Epoch 10 and December 21 expo preparation, 2026-12-19
+
+The -to10 run finished at epoch 10. Its best and latest weights match
+exactly. The -epoch10 sibling holds independent read-only epoch10.pth
+for inference and epoch10-resume.pth for recovery. Check SHA256SUMS from
+the project root. The -to15 sibling contains independent copies of the
+completed run's best, latest and history. These files are local only.
+All 116 active tensors changed since epoch 5 including SE, CBAM, Transformer
+and the numerical weights for all 78 inputs. AdamW restored 135,420 steps,
+moments and RNG without a training step. The v4 calculation remains fixed.
+
+## Expo commands
+
+Run from the project root. Replace the image path and supply the actual crop.
+Use the same environment variable to pin the local dashboard to epoch 10.
+
+```bash
+export AGRIGLIDE_CHECKPOINT="$PWD/artifacts/runs/known-v4-ofhxijio-epoch10/epoch10.pth"
+.venv/bin/python -m inference.leaf /path/to/leaf.jpg --crop tomato
+.venv/bin/python -m uvicorn server.app:app --host 127.0.0.1 --port 8000
+```
+
+At http://127.0.0.1:8000 select the crop before upload. Use a clear image
+of one leaf. Low confidence, poor image quality or crop mismatch can produce
+an unknown result. Confidence is an uncalibrated model score. The API and
+CLI were checked on a validation leaf. External field performance is unknown.
+
+## Continuation
+
+The current constant LR of 0.0003 produced five consecutive macro F1 gains
+after epoch 5. Epoch 10 gained only 0.27 points over epoch 9, but there
+is no sustained plateau. Retain the current rate and revisit 0.0001 if
+macro F1 stalls for several epochs. No lower-rate run was performed.
+The following command starts training explicitly. Budget about seven hours.
+
+```bash
+export AGRIGLIDE_DATA_DIR="/path/to/dataset/combined"
+.venv/bin/python -m training.overnight --resume artifacts/runs/known-v4-ofhxijio-to15 --epochs 15
+```
+
+## Epoch 10 validation
+
+On the same 11,615 validation images and identical 78-value vectors as epoch 5,
+accuracy rose from 63.94% to 69.94%, macro F1 from 49.59% to 58.31% and
+weighted F1 from 59.15% to 66.21%. Binary accuracy was 95.51% when
+collapsing disease classes. These results precede inference gates. Seven
+classes had zero recall including tomato early blight and leaf mold. Wheat
+accuracy was 40.18%. Of 2,435 examples with softmax at least 90%, 12 were
+incorrect across six groups. Do not use these results as field guarantees.
+The independent final test set remains reserved.
+
+The -epoch10 directory includes validation-report.zip, graphs and CSVs.
+To reproduce with the data environment above and the original validation
+cache from section 39, run the following commands.
+
+```bash
+base=artifacts/runs/known-v4-ofhxijio
+.venv/bin/python -m scripts.known_validation "$base-epoch10" --epochs 10
+.venv/bin/python -m scripts.compare_known "$base-audit" "$base-epoch10"
+```
+
+# 41. Overnight continuation prepared 2026-12-19
+
+The expo moved to December 22–23. The separate -to20 directory supersedes
+the -to15 launch plan. Both start from verified epoch 10. Keep the expo
+dashboard pinned to the independent epoch 10 inference file in section 40.
+Launch or resume the overnight run with the same command from the project root.
+
+```bash
+export AGRIGLIDE_DATA_DIR="/path/to/dataset/combined"
+.venv/bin/python -m training.overnight --resume artifacts/runs/known-v4-ofhxijio-to20 --epochs 20 --patience 4
+```
+
+Epoch 20 is the inclusive maximum. Four consecutive completed validations
+without a strictly higher macro F1 stop the run. Ties count. Recovery
+reconstructs patience from saved history including the epoch 10 best.
+Stopping at epoch 14 is possible. If validation finishes at epoch 15,
+epoch15.pth and epoch15-resume.pth capture inference and recovery state
+independently of best.pth and latest.pth. History and training.png refresh
+after each completed epoch. Use one writer per run. Ctrl+C requests a
+checkpoint after the current batch. Interrupted validation reruns.
+
+Preflight restored the epoch 10 weights, 116 AdamW states at step 135,420
+and Torch RNG with constant LR 0.0003. Batch four, four CPU threads,
+two training workers and in-process cached validation remain unchanged.
+The paired development loaders produced all 78 numerical inputs. Control
+flow was simulated with no optimization. No new epoch was run at setup.
+
+# 42. Epoch 10 milestone archive, 2026-12-19
+
+The v0.2.0-epoch10 snapshot stores aggregate validation reports, history and
+graphs in artifacts/epoch10. SHA256SUMS covers the published artifacts, CPU
+lock file and v4 references. CHECKPOINTS.sha256 identifies the two local
+read-only files in section 40. Run sha256sum -c on each from the project root.
+The original run folders, weights and per-image caches stay local.
+
+Recomputing accuracy, macro F1, weighted F1 and binary accuracy from both
+confusion matrices matched the archived summaries. The non-training suite
+passed 46 tests with one ONNX axis warning. Three optimizer-update cases
+were excluded. No new training or reserved test evaluation was performed.
 
 END OF PROJECT CONTEXT

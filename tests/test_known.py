@@ -86,3 +86,94 @@ def test_f1_and_resume(tmp_path):
     run_training(tmp_path,spec,samples,samples,lambda:False,True,workers=0,epochs=1)
     assert (tmp_path/"best.pth").exists() and (tmp_path/"training.png").stat().st_size>0
     assert len(json.loads((tmp_path/"history.json").read_text()))==1
+
+
+def test_completed_run_extension(tmp_path, monkeypatch):
+    """Exercise epoch selection without doing any training or saving weights."""
+    from training import overnight
+
+    class EmptyData:
+        def __len__(self):
+            return 4
+
+    history = [dict(epoch=i, train_loss=1., validation_accuracy=.5, macro_f1=.6)
+               for i in range(1, 6)]
+    progress = dict(history=history, offset=0, loss_sum=0.)
+    train = EmptyData()
+    seen = []
+
+    def loader(data, **kwargs):
+        if data is train:
+            seen.append((data.epoch, kwargs["batch_size"], kwargs["num_workers"]))
+        return []
+
+    with patch.object(overnight, "restore_training") as restore, \
+            patch.object(overnight, "fresh", side_effect=AssertionError), \
+            patch.object(overnight, "save") as save:
+        restore.return_value = (torch.nn.Identity(), torch.nn.Identity(), progress)
+        monkeypatch.setattr(overnight, "DataLoader", loader)
+        monkeypatch.setattr(overnight, "metrics", lambda matrix: (.7, .55))
+        run_training(tmp_path, {"label_map": {"a": 0}}, train, EmptyData(),
+                     lambda: False, resume=True, epochs=10)
+        assert seen == [(i, 4, 2) for i in range(5, 10)]
+        assert [r["epoch"] for r in history] == list(range(1, 11))
+        assert all(call.args[0].name == "latest.pth" for call in save.call_args_list)
+        assert (tmp_path / "training.png").exists()
+
+
+def test_validation_metrics(tmp_path):
+    from scripts.known_report import report
+    labels = ["Apple___Healthy", "Apple___scab", "Pear___rot"]
+    result, stats = report(tmp_path, labels, torch.tensor([0, 0, 1, 2]), torch.tensor([0, 1, 1, 1]))
+    assert result["accuracy"] == .5
+    assert result["wrong_crop"] == 1
+    assert result["binary_actual_by_predicted"] == [[1, 1], [0, 2]]
+    assert stats[1].tolist() == pytest.approx([1, 3, 1, 1/3, 1, .5])
+    assert stats[2, 3:].tolist() == [0, 0, 0]
+
+
+def test_wrong_crop_probe_and_group_pairing():
+    from scripts.known_report import crop_test, paired_intervals
+
+    refs = contract()["references"]
+    refs["crops"] = {crop: refs["crops"][crop] for crop in ("Apple", "Tomato")}
+    engine = KnownCropEngine(refs)
+    names = ["Apple___healthy", "Tomato___Early_blight"]
+    features = torch.from_numpy(np.stack([engine.vector(np.zeros(26), crop)
+                                          for crop in refs["crops"]]))
+
+    class ReferenceOnly:
+        def feat_branch(self, x):
+            return x[:, 26:52]
+
+        def heads(self, x):
+            return (-torch.cdist(x[:, 1:], features[:, 26:52]),)
+
+    y = torch.arange(2)
+    result = crop_test(ReferenceOnly(), torch.zeros(2, 1), features, y, y, engine, names)
+    assert result["trials"] == 2
+    assert result["followed_wrong_crop"] == result["changed"] == 1
+    assert result["correct"] == 0
+    scores = torch.eye(2)
+    intervals = paired_intervals([{"group": "a"}] * 2, y, scores, scores)
+    assert intervals == dict(groups=1, accuracy=[0, 0], macro_f1=[0, 0])
+
+
+def test_confidence_errors_and_averages(tmp_path):
+    import csv
+    from scripts.compare_known import confidence_errors
+    from scripts.known_report import report
+
+    names = ["Apple___healthy", "Apple___scab"]
+    y = torch.tensor([0, 1, 1, 1])
+    scores = torch.tensor([[5., 0.], [5., 0.], [1., 0.], [0., 4.]])
+    val = [dict(path=str(i), group="a") for i in range(4)]
+    counts = confidence_errors(tmp_path, val, names, y, scores)
+    assert counts == dict(at_least_90=3, errors_at_least_90=1, errors_at_least_95=1, error_groups=1)
+    with (tmp_path / "high_confidence_errors.csv").open() as stream:
+        assert [row["path"] for row in csv.DictReader(stream)] == ["1"]
+    result, _ = report(tmp_path, names, y, scores.argmax(1))
+    assert result["balanced_accuracy"] == pytest.approx(2/3)
+    assert result["weighted_precision"] == pytest.approx(5/6)
+    assert result["weighted_f1"] == .5
+    assert result["diseased_recall"] == pytest.approx(1/3)

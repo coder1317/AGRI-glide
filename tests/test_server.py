@@ -30,3 +30,16 @@ def test_crop_form_and_unknown_response():
         assert not client.post("/api/predict", files=files).json()["success"]
         response = client.post("/api/predict", files=files, data={"crop":"tomato"})
         assert response.json()["success"]
+
+
+def test_known_crop_picker(monkeypatch):
+    from types import SimpleNamespace
+    from models.deviation import KNOWN_VERSION
+    model = SimpleNamespace(loaded=True, version=KNOWN_VERSION, epoch=10, label_map={
+        0: "Apple___healthy", 1: "Apple___scab", 2: "Tomato___healthy",
+    })
+    monkeypatch.setattr("server.app.pipeline", model)
+    page = TestClient(app).get("/").text
+    assert "Epoch 10" in page and '<select id="crop" required>' in page
+    assert page.count('<option value="Apple">') == 1
+    assert '<option value="Tomato">' in page

@@ -7,25 +7,44 @@
 </style></head><body>
 <h1>AGRI-GLIDE (rebuilt)</h1>
 <div id="status" class="__STATUS__">Model: __STATUS__</div>
-<label>Known crop for legacy model (e.g. tomato) <input id="crop"></label>
+__CROP_CONTROL__
 <div id="drop">Drop an image here or <input type="file" id="f" accept="image/*"></div>
-<div id="result"></div>
+<p id="summary" role="status"></p>
+<details><summary>Prediction details</summary><div id="result"></div></details>
 <script>
 const drop=document.getElementById('drop'), res=document.getElementById('result');
+const crop=document.getElementById('crop'), summary=document.getElementById('summary');
+const input=document.getElementById('f');
+let request=0;
+crop.addEventListener('change',()=>{
+  request++;
+  input.value='';
+  summary.textContent=res.textContent='';
+});
 async function send(file){
-  res.textContent='Predicting...';
-  let attempt=0;
-  while(attempt<3){
-    try{
-      const fd=new FormData(); fd.append('file',file); fd.append('crop',document.getElementById('crop').value);
-      const r=await fetch('/api/predict',{method:'POST',body:fd});
-      if(!r.ok){ throw new Error('HTTP '+r.status); }
-      const j=await r.json();
-      res.textContent=JSON.stringify(j,null,2);
-      return;
-    }catch(e){ attempt++; await new Promise(x=>setTimeout(x,500*attempt)); }
+  const id=++request;
+  res.textContent='';
+  if(!crop.reportValidity()){
+    summary.textContent='Select the crop first, then upload the image.';
+    input.value='';
+    return;
   }
-  res.textContent='Failed after retries: '+e;
+  summary.textContent='Analyzing '+file.name+'…';
+  const fd=new FormData();
+  fd.append('file',file);
+  fd.append('crop',crop.value);
+  try{
+    const response=await fetch('/api/predict',{method:'POST',body:fd});
+    const result=await response.json();
+    if(id!==request) return;
+    res.textContent=JSON.stringify(result,null,2);
+    const outcome=result.accepted
+      ? result.disease.replace('___',' · ').replaceAll('_',' ')+' · '+(100*result.disease_conf).toFixed(1)+'% model confidence'
+      : result.error || result.detail || result.gate?.message || 'No prediction available.';
+    summary.textContent=file.name+' — '+outcome;
+  }catch(error){
+    if(id===request) summary.textContent='Prediction failed. '+error.message;
+  }
 }
 document.getElementById('f').addEventListener('change',e=>{ if(e.target.files[0]) send(e.target.files[0]); });
 drop.addEventListener('dragover',e=>{e.preventDefault();});

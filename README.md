@@ -24,6 +24,10 @@ connectivity.
 
 ---
 
+**[AGRINet epoch 10](#experimental-results)** · Known-crop validation reached
+69.94% accuracy and 58.31% macro F1. This milestone includes the implementation
+and evaluation reports. The epoch 10 weights are kept separately.
+
 ## Table of Contents
 
 - [Project Overview](#project-overview)
@@ -83,7 +87,7 @@ of crop conditions through visual and environmental information.
 - Crop-specific healthy reference baselines
 - Hybrid visual and numerical feature fusion
 - Multi-task neural network architecture
-- 61-class disease classification configuration
+- 56-class known-crop classifier at epoch 10 (61 classes in the original model)
 - Image quality and confidence-based filtering
 - Interpretable deviation analysis
 
@@ -211,7 +215,7 @@ patterns associated with agricultural diseases.
           ┌──────────┬─────┴─────┬──────────┐
           ▼          ▼           ▼          ▼
        Disease     Cause      Severity    Health
-       61 Classes  5 Classes  4 Classes   Score
+       56 Classes  5 Classes  4 Classes   Score
 ```
 
 ## Architecture Components
@@ -237,7 +241,7 @@ patterns associated with agricultural diseases.
 | Visual Embedding | 256 dimensions |
 | Numerical Embedding | 64 dimensions |
 | Fusion Input | 320 dimensions |
-| Disease Classes | 61 |
+| Disease Classes | 56 at epoch 10, 61 in the historical model |
 | Cause Categories | 5 |
 | Severity Categories | 4 |
 | Health Output | Continuous regression |
@@ -323,17 +327,10 @@ $$
 26 + 26 + 26 = 78
 $$
 
-The current implementation primarily computes clipped differences.
-
-$$
-D_i = \operatorname{clip}(X_i-B_i,-1,1)
-$$
-
-Relative deviation calculations are also used for selected derived
-features.
-
-The appropriate normalization strategy and baseline selection
-mechanism remain active research areas.
+For `rgb-known-v4`, each baseline is a crop-specific median fitted on
+healthy training images. For a signed difference $d = X_i - B_i$, the
+deviation is $d / (|d| + \max(1.4826 \times MAD_i, 0.01))$, where MAD is
+the median absolute deviation. See the [frozen references](config/healthy-v4.json).
 
 ---
 
@@ -341,21 +338,12 @@ mechanism remain active research areas.
 
 ### Disease Classification
 
-The current model is configured for 61 disease and healthy-state
-classes across multiple agricultural crops.
-
-Examples include:
-
-- Apple Scab
-- Tomato Early Blight
-- Tomato Late Blight
-- Potato Late Blight
-- Rice Bacterial Blight
-- Wheat disease categories
-- Healthy crop categories
-
-The complete class mapping is available in
-[`label_map.json`](artifacts/models/label_map.json).
+Epoch 10 predicts 56 disease and healthy classes across 15 crops.
+The checkpoint carries its own label mapping. The original
+[61-class mapping](artifacts/models/label_map.json) also includes Rice,
+Orange and Squash. Those crops lack healthy training references and are
+excluded from v4. Only the disease head received supervision at epoch 10.
+The following auxiliary heads are experimental and disabled for reporting.
 
 ### Cause Classification
 
@@ -492,7 +480,43 @@ real-world environmental and agricultural data has been collected.
 
 # Experimental Results
 
+## Epoch 10 known-crop validation
+
+The CPU run trained on 54,167 images. Both rows use the same 11,615
+validation images with correct crop metadata supplied from the manifest.
+Scores precede image quality, confidence and crop mismatch checks.
+The reserved test split remains unscored for this experiment.
+
+| Epoch | Correct | Accuracy | Macro F1 | Weighted F1 | Healthy vs diseased accuracy |
+|---|---:|---:|---:|---:|---:|
+| 5 | 7,427 | 63.94% | 49.59% | 59.15% | 94.53% |
+| 10 | 8,123 | 69.94% | 58.31% | 66.21% | 95.51% |
+
+The binary score groups predictions by healthy or diseased status.
+It can count a wrong disease diagnosis as correct. Seven classes had zero
+recall, including tomato early blight and leaf mold. Wheat accuracy was
+40.18%. Of 2,435 predictions scoring at least 90%, 12 were wrong.
+Scores are uncalibrated and incorrect crop selection can change predictions.
+
+![Training loss, validation accuracy and macro F1 over ten epochs](artifacts/epoch10/training.png)
+
+[Summary](artifacts/epoch10/summary.json) · [Class metrics](artifacts/epoch10/epoch10/classes.csv) ·
+[Confusion matrix](artifacts/epoch10/epoch10/confusion.csv) · [Crop metrics](artifacts/epoch10/epoch10/crops.csv) ·
+[Loss graph](artifacts/epoch10/loss.png) · [Validation graph](artifacts/epoch10/validation.png)
+
+Verify the published files from the repository root. The second command
+requires the local inference and recovery checkpoints in their original paths.
+
+```bash
+sha256sum -c artifacts/epoch10/SHA256SUMS
+sha256sum -c artifacts/epoch10/CHECKPOINTS.sha256
+```
+
 ## Historical Training Performance
+
+The original run used a different split, 61 classes and a frozen random
+visual branch in its best checkpoint. Its results cannot be compared
+directly with the known-crop run.
 
 The initial experimental training pipeline produced the following
 recorded results.
@@ -595,7 +619,7 @@ AGRI-glide/
 ## 1. Clone the Repository
 
 ```bash
-git clone https://github.com/coder1317/AGRI-glide.git
+git clone --branch v0.2.0-epoch10 https://github.com/coder1317/AGRI-glide.git
 cd AGRI-glide
 ```
 
@@ -618,6 +642,11 @@ source .venv/bin/activate
 ```
 
 ## 3. Install Dependencies
+
+The reference CPU environment used Python 3.12 and
+[these locked versions](requirements-cpu.lock). For a compatible Linux CPU host
+use `python -m pip install --extra-index-url https://download.pytorch.org/whl/cpu -r requirements-cpu.lock`.
+For platform-specific installation follow the steps below.
 
 ```bash
 python -m pip install --upgrade pip
@@ -657,9 +686,12 @@ and ARM64 platforms.
 
 ## Start the Inference Server
 
-From the repository root:
+For epoch 10, supply the separately stored inference checkpoint. Without
+this setting the server defaults to the historical model. Select the
+actual crop and upload a single leaf.
 
 ```bash
+export AGRIGLIDE_CHECKPOINT="$PWD/artifacts/runs/known-v4-ofhxijio-epoch10/epoch10.pth"
 python -m uvicorn server.app:app --host 127.0.0.1 --port 8000
 ```
 
@@ -695,7 +727,7 @@ curl -X POST \
   -F "file=@sample_leaf.jpg" -F "crop=tomato"
 ```
 
-For the bundled historical checkpoint supply the independently known field crop.
+Supply the independently known field crop.
 Use tomato only for a known tomato sample. Missing or unsupported crops return
 an error. Treat predictions as experimental. Use a single leaf region smaller
 than 16 megapixels. The API does not detect individual leaves in aerial frames.
@@ -929,10 +961,10 @@ AGRI-GLIDE is currently a research and engineering prototype.
 Known limitations include:
 
 - Historical checkpoint retains randomly initialized visual parameters.
-- Training and deployment baseline selection require alignment.
+- Automatic crop identification and the benefit of deviations remain unverified.
 - Health regression supervision requires correction.
 - Severity estimation requires valid image-level annotations.
-- Existing ONNX predictions differ from PyTorch predictions.
+- The legacy ONNX files disagree with PyTorch. The exporter lacks v4 support.
 - Real-world aerial disease recognition remains unverified.
 - Individual leaf detection remains under development.
 - Raspberry Pi performance has not yet been established.
