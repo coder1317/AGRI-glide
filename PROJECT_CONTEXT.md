@@ -2326,4 +2326,39 @@ polling wrapper. Simulator interval measured 5.002 seconds. Physical ESP32,
 Wi-Fi transport and Pi deployment remain unverified. No dashboard changes
 were made in this phase.
 
+
+# 48. Pi 5 camera integration, 2026-12-20
+
+On ARM64 Trixie, Python 3.13.5 imported Torch 2.8.0+cpu, torchvision
+0.23.0, OpenCV 5.1.0 and scikit-image 0.26.0. pip check passed.
+See DEPLOYMENT.md for single-worker startup and authenticated loopback
+camera requests. A private socket pair links FastAPI to the isolated
+system Python Hawkeye worker. Camera confirmation reuses a bounded cache
+of JPEGs and shares the upload inference lock and gates.
+Physical MJPEG preview and autofocus capture worked. A temporary HTTP
+test without model startup returned 503 at inference. The private bundle
+was absent. 29 focused tests passed, two failed and seven had setup errors
+due to missing epoch18.pth. Model loading and Pi inference remain unverified.
+
+# 49. Pi 5 inference and Ethernet verification, 2026-12-20
+
+The private bundle is now restored. Both pinned models loaded on CPU.
+All 15 v4 training reference medians and scales matched the checkpoint
+(16,903 healthy samples). 42 focused tests passed including deviation and
+camera tests. DEPLOYMENT.md documents the transient user service. One
+worker serves loopback and 10.42.5.2. Camera authorization stays local.
+Dashboard, health and four sensor reads returned 200 on the Pi Ethernet
+address. Missing sensor credentials returned 401. Physical ESP32 and
+laptop browser access remain unverified.
+
+50 serial warm requests after three warmups on assets/hackathon/hero_leaf.jpg
+measured 213.5/233.8 ms pipeline median/p95 and 259.7/279.8 ms HTTP on Pi.
+Sampled temperature peaked at 39.7 C, throttled 0x0 before and after.
+Process RSS high water marks after testing were 485.5 MiB API and 96.1 MiB
+camera. This short run does not establish sustained thermal performance.
+A live 640x360 MJPEG frame submitted to /api/analyze traversed both models
+and deviation extraction and returned low-confidence UNKNOWN. Two 1080p
+autofocused captures returned blurry UNKNOWN before CropNet. A confirmed
+still-image field test remains open. No gate or camera settings changed.
+
 END OF PROJECT CONTEXT

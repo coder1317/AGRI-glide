@@ -12,6 +12,7 @@ from fastapi.responses import HTMLResponse
 from fastapi.middleware.cors import CORSMiddleware
 from config import Config
 from inference.automatic import load_pipeline
+from server.camera import camera, camera_router
 from server.sensors import SensorStore, router as sensor_router
 from models.deviation import KNOWN_VERSION
 
@@ -28,6 +29,7 @@ async def lifespan(app):
     try:
         yield
     finally:
+        camera.close()
         details.clear()
         pipeline = None
 
@@ -75,7 +77,12 @@ def process(file, crop=None, *, identify_only=False):
         raise HTTPException(413, "Image too large (max 10MB).")
     if len(contents) < 100:
         raise HTTPException(400, "Image too small/empty.")
-    # Serialize CPU work across FastAPI worker threads. Never cache image bytes.
+    return infer(contents, crop, identify_only=identify_only)
+
+
+def infer(contents, crop, *, identify_only):
+    if not pipeline or not pipeline.loaded:
+        raise HTTPException(503, "Models unavailable")
     with inference_lock:
         result = pipeline.predict(contents, crop=crop, identify_only=identify_only)
         if not result["success"]:
@@ -87,6 +94,9 @@ def process(file, crop=None, *, identify_only=False):
             if len(details) > 64:
                 details.popitem(last=False)
         return result
+
+
+app.include_router(camera_router(infer))
 
 
 @app.post("/api/identify")

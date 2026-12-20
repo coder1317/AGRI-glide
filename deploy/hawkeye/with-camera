@@ -1,0 +1,10 @@
+#!/bin/bash
+set -eu
+root="$(cd "$(dirname "$0")" && pwd)/vendor/hawkeye/usr"
+lib="$root/lib/aarch64-linux-gnu"
+test -f "$lib/libcamera.so.0.7"
+export LD_LIBRARY_PATH="$lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+export LIBCAMERA_IPA_MODULE_PATH="$lib/libcamera/ipa"
+export LIBCAMERA_IPA_CONFIG_PATH="$root/share/libcamera/ipa"
+export LIBCAMERA_IPA_PROXY_PATH="$root/libexec/aarch64-linux-gnu/libcamera"
+exec "$@"

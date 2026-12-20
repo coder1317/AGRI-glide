@@ -97,3 +97,91 @@ AGRIGLIDE_SENSOR_DB="$(mktemp -d)/checks.sqlite3" python -m pytest -q \
 Other historical tests may require private split inventories, development
 data or legacy weights. Audit reports describe earlier runs and refer to
 local evidence outside the deployment checkout.
+
+## Pi Hawkeye
+
+From the Pi checkout with the inference environment installed, run in Bash.
+The script checks the private bundle on every launch. It takes an optional
+bundle directory and keeps the API on loopback. Use a separate terminal
+with the same secret for requests. Keep the key private.
+
+```bash
+cd ~/AGRI-glide
+umask 077
+test -e .venv/camera.key || openssl rand -hex 32 > .venv/camera.key
+export AGRIGLIDE_CAMERA_KEY="$(cat .venv/camera.key)"
+bash scripts/start_pi.sh
+```
+
+Camera routes require a loopback peer and X-Camera-Key. They deny access
+when the key is unset. Do not proxy them to the LAN. Sensor keys are separate.
+The first camera request opens the device using ~/agriglide-camera/with-camera
+and /usr/bin/python3. Stop other camera owners first. Shutdown releases it.
+
+```bash
+cd ~/AGRI-glide
+url=http://127.0.0.1:8000/api/v1/camera
+camera_request() {
+    printf 'X-Camera-Key: %s\n' "$(cat .venv/camera.key)" | curl -sS -H @- "$@"
+}
+curl -sS http://127.0.0.1:8000/health
+camera_request "$url/status"
+camera_request "$url/preview" | ffplay -f mpjpeg -
+camera_request -X POST "$url/capture"
+```
+
+Frame one leaf. Preview is 640×360 MJPEG. Capture focuses and encodes
+1920×1080 JPEG at quality 95. Without a crop, the response is a gated
+suggestion for review. Stop on UNKNOWN. Confirm or correct the species
+using the returned ID, e.g. for an independently verified Apple leaf
+`camera_request -X POST "$url/capture?capture_id=ID&crop=Apple"`.
+Providing crop alone analyzes a fresh capture. Only the latest four
+JPEGs stay in process memory. Restart or eviction invalidates the ID.
+Autofocus failure returns 503. No camera image is written by the service.
+
+## Direct Ethernet on the deployed Pi
+
+The existing isolated .venv uses Python 3.13.5, torch 2.8.0+cpu and
+torchvision 0.23.0. The deployed keys are in .secrets/camera.key and
+.secrets/sensors.json (mode 0600). Keep these private and reuse them.
+Use .secrets/camera.key in the camera_request helper above for this mode.
+Sensor writes require a matching per-node key. Provision the ESP32 privately.
+Use only on a trusted direct link because HTTP is unencrypted.
+
+Start once with eth0 configured as 10.42.5.2. The transient user service
+lasts for the lifetime of the user manager and does not auto-start at boot.
+
+```bash
+cd ~/AGRI-glide
+systemd-run --user --unit=agriglide --collect --working-directory="$PWD" --setenv=AGRIGLIDE_ETHERNET=1 /bin/bash scripts/start_pi.sh
+curl -fsS http://10.42.5.2:8000/health
+```
+
+Allow several seconds for the models to load before checking health.
+Use `systemctl --user status agriglide` to inspect the running unit and
+`systemctl --user stop agriglide` to release the camera and both ports.
+One Uvicorn process listens on 127.0.0.1 and 10.42.5.2 only. Open
+http://10.42.5.2:8000/ on the laptop. Camera calls require loopback
+and the camera key even when forwarded headers are supplied.
+
+## Reproducing the tested Pi environment
+
+For the ARM64 Python 3.13.5 deployment, use requirements-pi-arm64.lock
+in place of requirements-inference.txt in the wheel download and install
+commands above. The tested Torch wheel reports package version 2.8.0
+and runtime version 2.8.0+cpu. Verify torch.version.cuda is None.
+Tests used pytest 9.2.0 and httpx 0.29.0 separately. Include
+tests/test_camera.py and tests/test_deviation.py in the focused suite.
+
+The source copies in deploy/hawkeye/ correspond to the two files in
+~/agriglide-camera/. Keep the operational installation intact. On a new
+Pi these files require a separately provisioned vendor/hawkeye/usr tree
+under that directory and a working system Python camera installation
+(python3-picamera2, python3-libcamera and python3-pil). The wrapper selects
+the vendor libraries only for the camera child process. No driver binaries
+or images are distributed here.
+
+For a new Ethernet deployment, create .secrets with mode 0700 and use
+umask 077. Store a private random camera token in .secrets/camera.key
+and the per-node JSON mapping described in SENSOR_API.md in
+.secrets/sensors.json. Reuse existing credentials on provisioned devices.
