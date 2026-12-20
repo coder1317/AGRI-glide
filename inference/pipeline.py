@@ -8,10 +8,11 @@ from models import HybridModel, DeviationEngine
 from inference.gate import is_likely_leaf, apply_gate
 
 class InferencePipeline:
-    def __init__(self, checkpoint=None):
+    def __init__(self, checkpoint=None, device=None):
         self.checkpoint = checkpoint or os.getenv("AGRIGLIDE_CHECKPOINT") or Config.CHECKPOINT
         self.cfg=Config()
-        self.device=torch.device('cuda' if torch.cuda.is_available() else 'cpu')
+        self.device=torch.device(device or ('cuda' if torch.cuda.is_available() else 'cpu'))
+        self.crop_model = None
         self.model=None; self.engine=None; self.label_map={}
         self.kb={}; self.loaded=False; self.load_error=None
         self._load()
@@ -81,21 +82,53 @@ class InferencePipeline:
             return self._to_rgb_array(np.array(image.convert("RGB")))
         raise ValueError("Unsupported image format")
 
-    def predict(self, image, crop=None):
+    @torch.inference_mode()
+    def predict(self, image, crop=None, *, identify_only=False):
         if not self.loaded:
             return {"success": False, "error": f"Model not loaded: {self.load_error}"}
         start = time.perf_counter()
+        timings = {}
+        result = dict(success=True, accepted=False, timing_ms=timings, experimental=True)
+
+        def finish():
+            timings["total"] = round((time.perf_counter() - start) * 1000, 3)
+            return result
+
         try:
-            if self.version == KNOWN_VERSION:
-                crop = self.engine.key(crop)
             img = self._to_rgb_array(image)
             decoded = time.perf_counter()
+            timings["decode"] = round((decoded - start) * 1000, 3)
             if img.shape[0] * img.shape[1] > 4096 * 4096:
                 raise ValueError("Provide a smaller leaf crop")
             ok, gf, reasons = is_likely_leaf(img)
+            if gf < Config.LEAF_GREEN_MIN:
+                reasons.append("insufficient_green")
+            checked = time.perf_counter()
+            timings["quality"] = round((checked - decoded) * 1000, 3)
+            result.update(green_fraction=gf, is_likely_leaf=bool(ok), quality_reasons=reasons)
             if not ok:
-                return {"success": True, "accepted": False, "quality_reasons": reasons,
-                        "gate": apply_gate({}, leaf_ok=False, quality_reasons=reasons)}
+                result.update(classification="unknown",
+                              gate=apply_gate({}, leaf_ok=False, quality_reasons=reasons))
+                return finish()
+            if self.crop_model is not None:
+                suggestion = self.crop_model.predict(img)
+                scores = suggestion["scores"]
+                predicted = suggestion["crop"]
+                timings["cropnet"] = round((time.perf_counter() - checked) * 1000, 3)
+                result.update(predicted_crop=predicted, crop_confidence=scores[predicted],
+                              top3_crops=[dict(crop=c, confidence=scores[c])
+                                          for c in sorted(scores, key=scores.get, reverse=True)[:3]],
+                              crop_warning="Closed set of 15 crops. Confirm the species before relying on results.")
+                if identify_only:
+                    result.update(accepted=True, gate={"status": "REVIEW", "message": result["crop_warning"]})
+                    return finish()
+                supplied = bool(crop)
+                crop = self.engine.key(crop if supplied else predicted)
+                source = "confirmed" if crop == predicted.lower() else "corrected"
+                result.update(crop_source=source if supplied else "automatic")
+            elif self.version == KNOWN_VERSION:
+                crop = self.engine.key(crop)
+            selected = time.perf_counter()
             if self.version in (PAIRED_VERSION, KNOWN_VERSION):
                 img = paired_crop(img, False)
                 visual = normalize(img, self.norm)
@@ -109,10 +142,10 @@ class InferencePipeline:
                 vec = measured_features(img)
             features = torch.from_numpy(vec).unsqueeze(0).to(self.device)
         except ValueError as exc:
-            return {"success": False, "accepted": False, "error": str(exc)}
+            result.update(success=False, error=str(exc))
+            return finish()
         extracted = time.perf_counter()
-        with torch.inference_mode():
-            logits = self.model(x, features)[0].cpu()
+        logits = self.model(x, features)[0].cpu()
         inferred = time.perf_counter()
         if logits.shape != (1, len(self.label_map)) or not torch.isfinite(logits).all():
             return {"success": False, "accepted": False, "error": "Invalid disease logits"}
@@ -122,21 +155,28 @@ class InferencePipeline:
         gate = apply_gate({"disease_conf": top[0]["confidence"]})
         if self.version == KNOWN_VERSION and top[0]["disease"].partition("___")[0].lower() != crop:
             gate = {"status":"UNKNOWN","message":"Predicted crop conflicts with supplied crop"}
-        result = dict(success=True, accepted=gate["status"] == "OK", gate=gate,
-                      green_fraction=round(gf, 4), is_likely_leaf=True, quality_reasons=reasons,
-                      features=self.version,
-                      experimental=True)
+        result.update(accepted=gate["status"] == "OK", gate=gate, features=self.version,
+                      disease_conf=top[0]["confidence"], top3=top[:3], classification="unknown")
         if self.version == KNOWN_VERSION:
-            result.update(crop=crop, deviation_signature=dict(zip(
-                self.engine.names, vec[52:].tolist())))
+            for name, values in zip(("observed", "healthy_reference", "deviation_signature"),
+                                    np.split(vec, 3)):
+                result[name] = dict(zip(self.engine.names, values.tolist()))
+            result["measurement_note"] = (
+                "Normalized v4 image features and training medians. Lesion features are "
+                "color-based proxies. Signed deviations use the training MAD scale."
+            )
+            result["crop"] = crop
+            if result["accepted"]:
+                condition = top[0]["disease"].partition("___")[2].casefold()
+                result["classification"] = "healthy" if condition == "healthy" else "diseased"
         if result["accepted"]:
-            result.update(disease=top[0]["disease"], disease_conf=top[0]["confidence"], top5=top)
+            result.update(disease=top[0]["disease"], top5=top)
             entry = self.kb.get("diseases", {}).get(result["disease"], {})
             result["description"] = entry.get("description", "")
         end = time.perf_counter()
-        result["timing_ms"] = {k: round((b-a)*1000, 3) for k,a,b in [
-            ("decode", start, decoded), ("preprocess", decoded, prepared),
+        timings.update({k: round((b-a)*1000, 3) for k,a,b in [
+            ("preprocess", selected, prepared),
             ("features", prepared, extracted), ("network", extracted, inferred),
-            ("postprocess", inferred, end), ("total", start, end)]}
+            ("postprocess", inferred, end)]})
         result["inference_ms"] = result["timing_ms"]["network"]
-        return result
+        return finish()

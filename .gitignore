@@ -25,6 +25,8 @@ dataset/
 .dataset-cache/
 dataset_manifests/*
 !dataset_manifests/v1/
+dataset_manifests/v1/*
+!dataset_manifests/v1/README.md
 
 # Keep new model weights and local scratch files out of milestone commits.
 *.pth
@@ -32,3 +34,41 @@ dataset_manifests/*
 *.ckpt
 .pytest_cache/
 .~lock.*#
+
+# Local ground telemetry and SQLite sidecars
+/var/sensors.sqlite3*
+
+# Local data, split inventories, training results and deployment files
+/datasets/
+/data/raw/
+/data/processed/
+/artifacts/epoch10/
+/artifacts/*.csv
+/artifacts/*summary.json
+/deployment-assets/
+*.onnx
+*.onnx.data
+*.safetensors
+*.npy
+*.npz
+*.pkl
+*.joblib
+*.sqlite*
+*.db
+*.db-*
+*.bak
+*.tmp
+*.swp
+*.zip
+*.tar.gz
+.cache/
+venv/
+env/
+**/.venv*/
+*.pem
+*.key
+*.p12
+*.pfx
+secrets.*
+.secrets/
+credentials*.json

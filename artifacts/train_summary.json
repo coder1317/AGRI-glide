@@ -1,6 +1,0 @@
-{
-  "best_val_acc": 0.8308676221297581,
-  "n_classes": 61,
-  "device": "cpu",
-  "quick_test": false
-}

@@ -1,5 +1,7 @@
 # AGRINet split v1
 
+CSV inventories and metadata referenced below are local research files. Deployment does not require them.
+
 Use the three active CSVs with the original combined directory as the root.
 The first path component is the **old storage location**. Only the containing
 CSV and its split column determine membership. No images are copied.

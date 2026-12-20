@@ -1,35 +1,50 @@
-import os, sys, time, json
+import sys, time
+from collections import OrderedDict
+from threading import Lock
+from uuid import uuid4
+import torch
 from pathlib import Path
 from contextlib import asynccontextmanager
 from html import escape
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-import numpy as np
 from fastapi import FastAPI, Form, File, UploadFile, HTTPException
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import HTMLResponse
 from fastapi.middleware.cors import CORSMiddleware
-from io import BytesIO
 from config import Config
-from inference.pipeline import InferencePipeline
+from inference.automatic import load_pipeline
+from server.sensors import SensorStore, router as sensor_router
 from models.deviation import KNOWN_VERSION
 
 pipeline = None
+details = OrderedDict()
+inference_lock = Lock()
+
+
 @asynccontextmanager
 async def lifespan(app):
     global pipeline
-    print("[SERVER] starting up, loading pipeline...")
-    pipeline = InferencePipeline()
-    print(f"[SERVER] pipeline loaded={pipeline.loaded} err={pipeline.load_error}")
-    yield
-    print("[SERVER] shutting down")
+    app.state.sensors = SensorStore.from_env()
+    pipeline = load_pipeline()
+    try:
+        yield
+    finally:
+        details.clear()
+        pipeline = None
+
 
 app = FastAPI(title="AGRI-GLIDE Rebuilt", lifespan=lifespan)
+app.include_router(sensor_router)
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 
 INDEX_HTML = (Path(__file__).parent / "templates" / "index.html").read_text(encoding="utf-8")
 
 @app.get("/health")
 def health():
-    return {"status":"ok","model_loaded": pipeline.loaded if pipeline else False,
+    return {"status": "ok" if pipeline and pipeline.loaded else "unavailable",
+            "models": pipeline.versions if pipeline else {},
+            "device": str(pipeline.device) if pipeline else None,
+            "threads": torch.get_num_threads(),
+            "model_loaded": pipeline.loaded if pipeline else False,
             "load_error": pipeline.load_error if pipeline else "not initialized",
             "time": time.time()}
 
@@ -43,31 +58,62 @@ def index():
         options = "".join(f'<option value="{escape(c)}">{escape(c.replace("_", " "))}</option>'
                           for c in crops)
         control = (f'<p>AGRINet · {KNOWN_VERSION} · Epoch {escape(str(pipeline.epoch))}</p>'
-                   '<label>Known crop <select id="crop" required>'
+                   '<label>Confirm or correct crop <select id="crop" required>'
                    '<option value="">Select a crop</option>' + options + '</select></label>'
-                   '<p>Choose the actual crop before uploading a single leaf. '
+                   '<p>Upload one leaf and verify its crop. If unsure or unsupported, stop here. '
                    'Experimental predictions depend on this choice.</p>')
     return HTMLResponse(html.replace("__CROP_CONTROL__", control))
 
-@app.post("/api/predict")
-async def predict(file: UploadFile = File(...), crop: str = Form("")):
+def process(file, crop=None, *, identify_only=False):
     if not pipeline or not pipeline.loaded:
-        raise HTTPException(status_code=503, detail=f"Model not loaded: {pipeline.load_error if pipeline else 'init'}")
+        raise HTTPException(503, "Models unavailable")
     if not file.content_type or not file.content_type.startswith("image/"):
-        raise HTTPException(status_code=400, detail="Upload an image file.")
-    try:
-        contents = await file.read()
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=f"Bad image: {e}")
-    if len(contents) > 10*1024*1024:
-        raise HTTPException(status_code=413, detail="Image too large (max 10MB).")
+        raise HTTPException(400, "Upload an image file.")
+    limit = 10 * 1024 * 1024
+    contents = file.file.read(limit + 1)
+    if len(contents) > limit:
+        raise HTTPException(413, "Image too large (max 10MB).")
     if len(contents) < 100:
-        raise HTTPException(status_code=400, detail="Image too small/empty.")
-    try:
-        result = pipeline.predict(contents, crop=crop)
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Inference error: {e}")
+        raise HTTPException(400, "Image too small/empty.")
+    # Serialize CPU work across FastAPI worker threads. Never cache image bytes.
+    with inference_lock:
+        result = pipeline.predict(contents, crop=crop, identify_only=identify_only)
+        if not result["success"]:
+            raise HTTPException(422, result["error"])
+        if not identify_only:
+            key = uuid4().hex
+            result["prediction_id"] = key
+            details[key] = result
+            if len(details) > 64:
+                details.popitem(last=False)
+        return result
+
+
+@app.post("/api/identify")
+def identify(file: UploadFile = File(...)):
+    return process(file, identify_only=True)
+
+
+@app.post("/api/analyze")
+def analyze(file: UploadFile = File(...), crop: str = Form("")):
+    return process(file, crop)
+
+
+@app.get("/api/predictions/{prediction_id}")
+def prediction_details(prediction_id: str):
+    result = details.get(prediction_id)
+    if result is None:
+        raise HTTPException(404, "Unknown or expired prediction")
     return result
+
+
+@app.post("/api/predict")
+def predict(file: UploadFile = File(...), crop: str = Form("")):
+    """Compatibility route for clients requiring explicit crop selection."""
+    if not crop:
+        return dict(success=False, accepted=False, error="Select a known crop before analysis")
+    return process(file, crop)
+
 
 @app.get("/api/status")
 def status():

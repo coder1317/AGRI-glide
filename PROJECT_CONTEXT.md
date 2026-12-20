@@ -2221,4 +2221,109 @@ confusion matrices matched the archived summaries. The non-training suite
 passed 46 tests with one ONNX axis warning. Three optimizer-update cases
 were excluded. No new training or reserved test evaluation was performed.
 
+# 43. Completed epoch 20 audit, 2026-12-20
+
+See the [December 22–23 audit](AGRINET_POST20_AUDIT.md) for the decision,
+evidence, commands and limitations. The -to20 run completed all 20 epochs.
+Local read-only copies, hashes and reports live in artifacts/runs/post20.
+Weights survive for 4, 5, 10, 15, 18 and 20. Resume states survive for 5,
+10, 15 and 20. Epoch 19 led validation accuracy (75.19%) but has no saved
+weights. The existing macro F1 rule selected epoch 18 (66.32% F1, 74.52%
+accuracy). Epochs 18 and 20 reproduced their logged results exactly.
+
+**The reserved v1 test set has now been scored.** Do not reuse it to tune or
+select models. Only epoch 18 was evaluated. With correct crop metadata on
+11,604 eligible images, ungated exact accuracy was 74.41%, macro F1 65.34%
+and collapsed binary accuracy 95.19%. Estimated gate coverage was 72.26%
+with 85.78% accuracy among accepted predictions. Three wheat classes had
+zero recall. No field or auxiliary-head validation is established.
+
+Zeroing signed differences on validation reduced macro F1 to 24.17%.
+This measures dependence in a fixed model. Matched training comparisons
+remain open. A label-free 15-reference sweep achieved 22.81% crop accuracy.
+Use manual crop selection. Epoch 18 PyTorch is the recommended laptop demo
+candidate after rehearsal. The original dashboard and deployment were not
+changed. Pin artifacts/runs/post20/epoch18.pth explicitly. The isolated
+ONNX graphs matched sampled top classes but failed strict FP32 tolerances.
+Keep them diagnostic-only. Pi 5 and Arducam performance remain unverified.
+
+# 44. CropNet preparation, 2026-12-20
+
+[CropNet preparation and runbook](CROPNET_PREPARATION.md) describes the
+separate 15-way RGB classifier. It uses a frozen ImageNet MobileNetV3-Small
+backbone, a 160-square center crop, partition-specific pooled features and
+a trainable linear head. The development loader accepts only v1 training
+and validation manifests filtered to the v4 vocabulary. No reserved images
+were used for CropNet. The structural audit included all split assignments.
+
+Three bounded CPU smoke runs (512 train, 128 validation, two epochs) matched
+in history. The five-epoch runtime projection is about 5½–7 minutes. The
+non-AGRINet-training regression suite passed 51 tests with one warning.
+No full CropNet training was started. Await explicit instruction. There is
+no production CropNet checkpoint, calibrated rejection policy or integrated
+dashboard. Keep epoch 18 and independent manual selection for the exhibition.
+
+# 45. Controlled CropNet experiments, December 20, 2026
+
+The [CropNet comparison](CROPNET_COMPARISON.md) supersedes section 44's
+pre-training status. A completed five epochs. B and C stopped after 18 and
+17 respectively with patience five on validation macro F1. All 40 completed
+epochs, both accuracy and F1 winners, and final states remain local. B reused
+A's verified Small embeddings. C used a separate Large 224-square cache.
+No backbone or batch normalization changes occurred. No reserved images
+were accessed in this comparison. All results are internal validation.
+
+Recommend artifacts/runs/cropnet-comparison/C/epoch12.pth for supervised
+laptop crop suggestions using cropnet.experiments.load("C", path). Its
+accuracy was 99.28% and macro F1 99.16%. Forced predicted crops gave
+73.98% exact AGRINet validation accuracy versus 74.52% with known crops.
+55 of 84 wrong crops survived the existing gates. Keep operator confirmation
+and the manual epoch 18 fallback. No automatic handoff, dashboard changes,
+calibrated operating threshold, Pi execution or field verification occurred.
+
+# 46. Phase 1 image-first laptop inference, 2026-12-20
+
+From AGRI_GLIDE_REBUILT run
+`.venv/bin/python -m uvicorn server.app:app --host 127.0.0.1 --port 8000`.
+The server pins the two audited SHA-256 digests in inference/automatic.py,
+superseding the server checkpoint environment override. Startup requires
+both local files. Standalone InferencePipeline still accepts a checkpoint.
+Use one process with four Torch threads and serialized CPU inference.
+
+GET /health reports versions. POST /api/identify accepts multipart file.
+The dashboard asks the operator to check the suggestion and resubmits
+the same file with crop to POST /api/analyze. Omitting crop on that route
+selects automatically. The legacy /api/predict requires crop. GET
+/api/predictions/{prediction_id} returns one of the last 64 analysis
+results held in memory. No image is retained in that cache.
+
+CropNet scores are closed-set suggestions. No crop threshold was calibrated.
+Only accepted disease labels determine healthy or diseased status. Treat
+top3 on UNKNOWN responses as diagnostic candidates only. Observed values,
+training medians and signed deviations follow the 78-value v4 contract.
+Timing starts at encoded bytes and excludes HTTP and queue time. The cropnet
+stage includes its RGB transform and ranking. Network is AGRINet forward.
+
+20 focused tests passed. Sandbox socket restrictions required an external
+selector polling wrapper for TestClient. In-process API testing on 56 warm
+256-square v1 validation inputs measured 51.6 ms median and 68.3 ms p95
+pipeline time, 506 MiB peak process RSS. A separate mixed-resolution
+60-image validation smoke run peaked at 677 MiB, with 57 reaching both
+models, two quality rejections and one pixel-limit refusal. These are
+laptop smoke measurements. Live browser, field and Pi verification remain open.
+
+# 47. Ground telemetry backend, 2026-12-20
+
+See [the sensor API contract](SENSOR_API.md) for ESP32 and Mitti OS.
+FastAPI now serves /api/v1/sensors with a local SQLite WAL store, optional
+per-node credentials and 30-day default reading retention. Device cadence
+is five seconds. Node timestamps persist after readings expire. Measurements
+remain separate from AGRINet. The standalone loopback simulator uses a
+temporary database and reserved SIM_ identifiers.
+
+39 focused API and regression tests passed with the sandbox selector
+polling wrapper. Simulator interval measured 5.002 seconds. Physical ESP32,
+Wi-Fi transport and Pi deployment remain unverified. No dashboard changes
+were made in this phase.
+
 END OF PROJECT CONTEXT

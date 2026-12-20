@@ -7,46 +7,64 @@
 </style></head><body>
 <h1>AGRI-GLIDE (rebuilt)</h1>
 <div id="status" class="__STATUS__">Model: __STATUS__</div>
-__CROP_CONTROL__
 <div id="drop">Drop an image here or <input type="file" id="f" accept="image/*"></div>
+<p id="suggestion" role="status"></p>
+__CROP_CONTROL__
+<button id="analyze" disabled>Confirm and analyze</button>
 <p id="summary" role="status"></p>
 <details><summary>Prediction details</summary><div id="result"></div></details>
 <script>
 const drop=document.getElementById('drop'), res=document.getElementById('result');
 const crop=document.getElementById('crop'), summary=document.getElementById('summary');
 const input=document.getElementById('f');
-let request=0;
+const button=document.getElementById('analyze'), suggestion=document.getElementById('suggestion');
+let request=0, current=null;
+const percent=value=>(100*value).toFixed(1)+'%';
+crop.disabled=true;
 crop.addEventListener('change',()=>{
   request++;
-  input.value='';
   summary.textContent=res.textContent='';
+  button.disabled=!current || !crop.value;
 });
-async function send(file){
+button.onclick=()=>send(current,true);
+async function send(file, analyze=false){
   const id=++request;
-  res.textContent='';
-  if(!crop.reportValidity()){
-    summary.textContent='Select the crop first, then upload the image.';
-    input.value='';
-    return;
+  if(!analyze){
+    current=file;
+    crop.value=suggestion.textContent='';
   }
-  summary.textContent='Analyzing '+file.name+'…';
+  button.disabled=crop.disabled=true;
+  res.textContent='';
+  summary.textContent=(analyze?'Analyzing ':'Identifying crop in ')+file.name+'…';
   const fd=new FormData();
   fd.append('file',file);
-  fd.append('crop',crop.value);
+  if(analyze) fd.append('crop',crop.value);
   try{
-    const response=await fetch('/api/predict',{method:'POST',body:fd});
+    const response=await fetch(analyze?'/api/analyze':'/api/identify',{method:'POST',body:fd});
     const result=await response.json();
     if(id!==request) return;
     res.textContent=JSON.stringify(result,null,2);
-    const outcome=result.accepted
-      ? result.disease.replace('___',' · ').replaceAll('_',' ')+' · '+(100*result.disease_conf).toFixed(1)+'% model confidence'
-      : result.error || result.detail || result.gate?.message || 'No prediction available.';
-    summary.textContent=file.name+' — '+outcome;
+    if(!result.accepted){
+      summary.textContent=result.error || result.detail || result.gate?.message || 'No prediction available.';
+    }else if(!analyze){
+      crop.value=result.predicted_crop;
+      suggestion.textContent='CropNet C · '+result.top3_crops.map(
+        item=>item.crop.replaceAll('_',' ')+' '+percent(item.confidence)).join(' · ');
+      summary.textContent=result.crop_warning;
+    }else{
+      summary.textContent=file.name+' — '+result.disease.replace('___',' · ').replaceAll('_',' ')+
+        ' · '+percent(result.disease_conf)+' model confidence';
+    }
   }catch(error){
     if(id===request) summary.textContent='Prediction failed. '+error.message;
+  }finally{
+    if(id===request){
+      crop.disabled=!suggestion.textContent;
+      button.disabled=crop.disabled || !crop.value;
+    }
   }
 }
 document.getElementById('f').addEventListener('change',e=>{ if(e.target.files[0]) send(e.target.files[0]); });
 drop.addEventListener('dragover',e=>{e.preventDefault();});
-drop.addEventListener('drop',e=>{e.preventDefault(); if(e.dataTransfer.files[0]) send(e.dataTransfer.files[0]);});
+drop.addEventListener('drop',e=>{e.preventDefault(); if(e.dataTransfer.files[0]) {input.value=""; send(e.dataTransfer.files[0]);}});
 </script></body></html>

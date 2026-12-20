@@ -24,9 +24,13 @@ connectivity.
 
 ---
 
-**[AGRINet epoch 10](#experimental-results)** · Known-crop validation reached
-69.94% accuracy and 58.31% macro F1. This milestone includes the implementation
-and evaluation reports. The epoch 10 weights are kept separately.
+**Current application** · CropNet C epoch 12 suggests one of 15 crops.
+Confirm or correct the crop before AGRINet epoch 18 assesses the leaf.
+The FastAPI server also stores ESP32 readings in SQLite.
+
+[Deployment and private inference assets](DEPLOYMENT.md) ·
+[ESP32 and Mitti OS API](SENSOR_API.md) · [CropNet evaluation](CROPNET_COMPARISON.md) ·
+[AGRINet evaluation](AGRINET_POST20_AUDIT.md)
 
 ## Table of Contents
 
@@ -87,7 +91,7 @@ of crop conditions through visual and environmental information.
 - Crop-specific healthy reference baselines
 - Hybrid visual and numerical feature fusion
 - Multi-task neural network architecture
-- 56-class known-crop classifier at epoch 10 (61 classes in the original model)
+- 56-class known-crop classifier at epoch 18 (61 classes in the original model)
 - Image quality and confidence-based filtering
 - Interpretable deviation analysis
 
@@ -241,7 +245,7 @@ patterns associated with agricultural diseases.
 | Visual Embedding | 256 dimensions |
 | Numerical Embedding | 64 dimensions |
 | Fusion Input | 320 dimensions |
-| Disease Classes | 56 at epoch 10, 61 in the historical model |
+| Disease Classes | 56 at epoch 18, 61 in the historical model |
 | Cause Categories | 5 |
 | Severity Categories | 4 |
 | Health Output | Continuous regression |
@@ -338,11 +342,11 @@ the median absolute deviation. See the [frozen references](config/healthy-v4.jso
 
 ### Disease Classification
 
-Epoch 10 predicts 56 disease and healthy classes across 15 crops.
+Epoch 18 predicts 56 disease and healthy classes across 15 crops.
 The checkpoint carries its own label mapping. The original
 [61-class mapping](artifacts/models/label_map.json) also includes Rice,
 Orange and Squash. Those crops lack healthy training references and are
-excluded from v4. Only the disease head received supervision at epoch 10.
+excluded from v4. Only the disease head received supervision at epoch 18.
 The following auxiliary heads are experimental and disabled for reporting.
 
 ### Cause Classification
@@ -498,19 +502,7 @@ recall, including tomato early blight and leaf mold. Wheat accuracy was
 40.18%. Of 2,435 predictions scoring at least 90%, 12 were wrong.
 Scores are uncalibrated and incorrect crop selection can change predictions.
 
-![Training loss, validation accuracy and macro F1 over ten epochs](artifacts/epoch10/training.png)
-
-[Summary](artifacts/epoch10/summary.json) · [Class metrics](artifacts/epoch10/epoch10/classes.csv) ·
-[Confusion matrix](artifacts/epoch10/epoch10/confusion.csv) · [Crop metrics](artifacts/epoch10/epoch10/crops.csv) ·
-[Loss graph](artifacts/epoch10/loss.png) · [Validation graph](artifacts/epoch10/validation.png)
-
-Verify the published files from the repository root. The second command
-requires the local inference and recovery checkpoints in their original paths.
-
-```bash
-sha256sum -c artifacts/epoch10/SHA256SUMS
-sha256sum -c artifacts/epoch10/CHECKPOINTS.sha256
-```
+Historical epoch 10 reports remain in the [milestone archive](https://github.com/coder1317/AGRI-glide/tree/v0.2.0-epoch10/artifacts/epoch10).
 
 ## Historical Training Performance
 
@@ -564,20 +556,10 @@ recorded results.
 ```text
 AGRI-glide/
 │
-├── artifacts/
-│   ├── models/
-│   │   ├── best_model.pth
-│   │   ├── agriglide.onnx
-│   │   ├── agriglide.onnx.data
-│   │   ├── baselines.json
-│   │   ├── label_map.json
-│   │   ├── cause_map.json
-│   │   └── severity_map.json
-│   │
-│   ├── train_summary.json
-│   ├── eval_summary.json
-│   └── training_log.csv
-│
+├── artifacts/models/   (JSON mappings)
+├── cropnet/
+├── inference/
+
 ├── config/
 │   └── __init__.py
 │
@@ -616,102 +598,26 @@ AGRI-glide/
 
 # Installation
 
-## 1. Clone the Repository
-
 ```bash
-git clone --branch v0.2.0-epoch10 https://github.com/coder1317/AGRI-glide.git
+git clone --branch main https://github.com/coder1317/AGRI-glide.git
 cd AGRI-glide
 ```
 
-## 2. Create a Virtual Environment
-
-```bash
-python -m venv .venv
-```
-
-### Linux / macOS
-
-```bash
-source .venv/bin/activate
-```
-
-### Windows PowerShell
-
-```powershell
-.venv\Scripts\Activate.ps1
-```
-
-## 3. Install Dependencies
-
-The reference CPU environment used Python 3.12 and
-[these locked versions](requirements-cpu.lock). For a compatible Linux CPU host
-use `python -m pip install --extra-index-url https://download.pytorch.org/whl/cpu -r requirements-cpu.lock`.
-For platform-specific installation follow the steps below.
-
-```bash
-python -m pip install --upgrade pip
-```
-
-Install PyTorch using the appropriate package for your operating system
-and compute platform.
-
-[Official PyTorch Installation Guide](https://pytorch.org/get-started/locally/)
-
-Example CPU installation for Linux or Windows:
-
-```bash
-python -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
-```
-
-Install the remaining development dependencies.
-
-```bash
-python -m pip install numpy opencv-python-headless scikit-image scikit-learn
-```
-
-```bash
-python -m pip install fastapi uvicorn python-multipart pillow tqdm
-```
-
-```bash
-python -m pip install pytest httpx httpx2 onnx onnxruntime onnxscript
-```
-
-Dependency availability and compatibility may vary across desktop
-and ARM64 platforms.
-
----
+Follow [the deployment guide](DEPLOYMENT.md) for native CPU dependencies
+and the required private inference bundle. The source tree excludes model
+weights, training data, caches and live sensor databases.
 
 # Running the Application
 
-## Start the Inference Server
-
-For epoch 10, supply the separately stored inference checkpoint. Without
-this setting the server defaults to the historical model. Select the
-actual crop and upload a single leaf.
-
 ```bash
-export AGRIGLIDE_CHECKPOINT="$PWD/artifacts/runs/known-v4-ofhxijio-epoch10/epoch10.pth"
-python -m uvicorn server.app:app --host 127.0.0.1 --port 8000
+.venv/bin/python -m uvicorn server.app:app --host 127.0.0.1 --port 8000
 ```
 
-Open the web interface:
-
-```text
-http://127.0.0.1:8000
-```
-
-Interactive API documentation:
-
-```text
-http://127.0.0.1:8000/docs
-```
+Open http://127.0.0.1:8000/ for the dashboard or /docs for interactive API documentation.
 
 ## Run Automated Tests
 
-```bash
-python -m pytest tests -v
-```
+See [focused deployment tests](DEPLOYMENT.md#start-and-verify).
 
 ## Verify Model Availability
 
@@ -742,7 +648,11 @@ The current API accepts image uploads up to 10 MB.
 |---|---|---|
 | GET | `/` | Web interface |
 | GET | `/health` | Server and model loading status |
-| POST | `/api/predict` | Image classification |
+| POST | `/api/identify` | Top three crop suggestions |
+| POST | `/api/analyze` | Complete analysis with optional crop override |
+| GET | `/api/predictions/{prediction_id}` | Recent analysis details |
+| POST | `/api/predict` | Image classification with explicit crop |
+| GET, POST | `/api/v1/sensors/*` | [Telemetry endpoints](SENSOR_API.md) |
 | GET | `/docs` | Interactive API documentation |
 
 The inference response may include:
@@ -961,7 +871,7 @@ AGRI-GLIDE is currently a research and engineering prototype.
 Known limitations include:
 
 - Historical checkpoint retains randomly initialized visual parameters.
-- Automatic crop identification and the benefit of deviations remain unverified.
+- Crop identification has internal validation only. Verify suggestions before analysis.
 - Health regression supervision requires correction.
 - Severity estimation requires valid image-level annotations.
 - The legacy ONNX files disagree with PyTorch. The exporter lacks v4 support.
