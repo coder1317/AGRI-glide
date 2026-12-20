@@ -1,0 +1,8 @@
+#!/bin/sh
+[ "$1" = wlan0 ] && [ "$CONNECTION_UUID" = @AP_UUID@ ] || exit 0
+case "$2" in
+    up) systemctl --no-block start agriglide-dhcp.service ;;
+    down) systemctl --no-block stop agriglide-dhcp.service ;;
+    *) exit 0 ;;
+esac
+systemctl --no-block try-restart agriglide-api.service

@@ -71,12 +71,22 @@ and verify memory, temperatures and latency under sustained load.
 
 ## Start and verify
 
+Keep server/static, server/templates and assets/hackathon/hero_leaf.jpg
+in the checkout. The dashboard needs no frontend build or internet access.
+Each browser origin stores its own theme and last 40 prediction reports.
+Download important reports before switching hosts. Images and camera
+credentials are excluded from local history.
+
+On the **provisioned exhibition Pi**, use the [persistent service](#exhibition-pi).
+Skip the manual and transient startup commands while that service is installed
+and running.
+
 On the existing laptop use the existing interpreter directly. On a fresh
 desktop resolve requirements-inference.txt for its native platform first.
 Run from the repository root after installing the assets.
 
 ```bash
-.venv/bin/python -m uvicorn server.app:app --host 127.0.0.1 --port 8000
+.venv/bin/python -m uvicorn server.app:app --host 127.0.0.1 --port 8000 --workers 1 --no-proxy-headers
 ```
 
 Open http://127.0.0.1:8000/ and inspect /health for CPU, four threads,
@@ -91,7 +101,8 @@ pytest and the HTTP client required by FastAPI TestClient, run
 
 ```bash
 AGRIGLIDE_SENSOR_DB="$(mktemp -d)/checks.sqlite3" python -m pytest -q \
-  tests/test_automatic.py tests/test_gate.py tests/test_server.py tests/test_sensors.py
+  tests/test_automatic.py tests/test_gate.py tests/test_server.py tests/test_sensors.py \
+  tests/test_dashboard.py tests/test_camera.py tests/test_deviation.py
 ```
 
 Other historical tests may require private split inventories, development
@@ -99,6 +110,25 @@ data or legacy weights. Audit reports describe earlier runs and refer to
 local evidence outside the deployment checkout.
 
 ## Pi Hawkeye
+
+### Camera dashboard over SSH
+
+On a laptop, substitute the reachable Pi SSH account and hostname or IP.
+Use the same tunnel over Ethernet or the exhibition hotspot.
+
+```bash
+ssh -N -L 127.0.0.1:8080:127.0.0.1:8000 user@pi-host
+```
+
+Open http://127.0.0.1:8080/ and enter the existing camera key in Live camera.
+The page sends X-Camera-Key on same-origin loopback requests and drops the key
+on disconnect or reload. Preview stops on navigation. Capture identifies the
+crop and retrieves the matching JPEG with GET /api/v1/camera/still/{capture_id}
+under the same authorization. Confirm or correct the species before analysis.
+Retake if the quality gate rejects the image or the capture has expired.
+Use a close-up of one leaf. Predictions can be incorrect even after acceptance.
+
+### Manual loopback startup for a standalone Pi
 
 From the Pi checkout with the inference environment installed, run in Bash.
 The script checks the private bundle on every launch. It takes an optional
@@ -148,7 +178,10 @@ Use .secrets/camera.key in the camera_request helper above for this mode.
 Sensor writes require a matching per-node key. Provision the ESP32 privately.
 Use only on a trusted direct link because HTTP is unencrypted.
 
-Start once with eth0 configured as 10.42.5.2. The transient user service
+### Transient fallback only
+
+Use this only without the persistent service. Start once with eth0
+configured as 10.42.5.2. The transient user service
 lasts for the lifetime of the user manager and does not auto-start at boot.
 
 ```bash
@@ -163,6 +196,23 @@ Use `systemctl --user status agriglide` to inspect the running unit and
 One Uvicorn process listens on 127.0.0.1 and 10.42.5.2 only. Open
 http://10.42.5.2:8000/ on the laptop. Camera calls require loopback
 and the camera key even when forwarded headers are supplied.
+
+### Standalone private link
+
+For a standalone Pi with the private bundle and existing .secrets files,
+you can select a configured private interface instead of the default
+Ethernet address. Set AGRIGLIDE_LINK_ADDRESS to that interface's IPv4
+address and run in the foreground.
+
+```bash
+AGRIGLIDE_ETHERNET=1 bash scripts/start_pi.sh
+```
+
+Open the chosen address on port 8000. This does not configure a hotspot.
+Leave the override unset on the managed exhibition Pi. Its Ethernet socket
+can bind before link-up, and the separate hotspot listener follows the
+active NetworkManager profile. The override cannot select the managed AP
+address when AGRIGLIDE_AP_UUID is configured.
 
 ## Reproducing the tested Pi environment
 
@@ -186,37 +236,68 @@ umask 077. Store a private random camera token in .secrets/camera.key
 and the per-node JSON mapping described in SENSOR_API.md in
 .secrets/sensors.json. Reuse existing credentials on provisioned devices.
 
-## Exhibition dashboard
+## Exhibition Pi
 
-Keep server/static, server/templates and assets/hackathon/hero_leaf.jpg
-in the checkout. Start the service once. For laptop-only use run
-`.venv/bin/python -m uvicorn server.app:app --host 127.0.0.1 --port 8000 --workers 1 --no-proxy-headers`.
-Open http://127.0.0.1:8000/. Each browser origin stores its own theme and
-last 40 prediction reports. Download important reports before switching hosts.
-Images and camera credentials are excluded from local history.
+This setup supersedes the transient launcher on the exhibition device.
 
-For a provisioned Pi with the private bundle and existing .secrets files,
-use the Ethernet service above or run in the foreground. To use a private
-hotspot instead of Ethernet, set AGRIGLIDE_LINK_ADDRESS to the Pi's actual
-hotspot interface IPv4 address before starting. This selects one network
-interface in addition to loopback. It does not configure the hotspot.
+The installed system service agriglide-api runs scripts/start_pi.sh as
+agri-glide, starts at boot and loads the existing private credentials.
+Do not start a second user service. Use `systemctl status agriglide-api`
+or `sudo systemctl restart agriglide-api`. See deploy/exhibition for
+the helper and unit templates. The live Pi already has rendered copies.
+Keep NetworkManager profiles and rendered files outside the repository.
+After updating the checkout, restart the service between demonstrations
+and verify /health and /static/dashboard.css on the selected address.
+A restart clears the server prediction cache and pending camera captures.
 
-```bash
-AGRIGLIDE_ETHERNET=1 bash scripts/start_pi.sh
-```
-
-Use the chosen address on port 8000 for ordinary dashboard access. For
-camera access, run this on the laptop with the Pi SSH account and hostname
-or reachable IP substituted, then open http://127.0.0.1:8080/.
+To reproduce the files on another Pi with the same account and paths,
+first provision the AGRI-GLIDE AP profile and a normal Wi-Fi client profile.
+While connected to the normal client on wlan0, run from the checkout in
+Bash. This only renders files in a private temporary directory.
 
 ```bash
-ssh -N -L 127.0.0.1:8080:127.0.0.1:8000 user@pi-host
+(
+  set -eu
+  ap=$(nmcli -g connection.uuid connection show id AGRI-GLIDE)
+  client=$(nmcli -g GENERAL.CON-UUID device show wlan0)
+  [[ $ap =~ ^[0-9a-f-]{36}$ && $client =~ ^[0-9a-f-]{36}$ && $ap != "$client" ]]
+  out=$(mktemp -d)
+  cp -p deploy/exhibition/* "$out/"
+  sed -i "s/@AP_UUID@/$ap/g;s/@CLIENT_UUID@/$client/g" "$out"/*
+  echo "$out"
+)
 ```
 
-In Live camera enter the existing camera key. The page sends X-Camera-Key
-on same-origin loopback requests and drops the key on disconnect or reload.
-Preview stops on navigation. Capture identifies the crop and retrieves the
-matching JPEG with GET /api/v1/camera/still/{capture_id} under the same
-authorization. Confirm or correct the species before analysis. Retake if
-the quality gate rejects the image or the capture has expired. Use a
-close-up of one leaf. Predictions can be incorrect even after acceptance.
+Install the rendered units under /etc/systemd/system, dnsmasq.conf under
+/etc/agriglide, 90-agriglide under /etc/NetworkManager/dispatcher.d and
+the two executable helpers under /usr/local/sbin. Use root ownership,
+mode 0755 for executables and 0644 for units and dnsmasq.conf. Reload
+systemd units and enable agriglide-api only. DHCP starts via the dispatcher.
+
+From an Ethernet terminal on the Pi, use `sudo agriglide-password` to
+set the AP secret privately. Enter a unique random 16–63 character
+passphrase. Only run `sudo agriglide-mode exhibition` when ready to
+disconnect Wi-Fi internet. The NetworkManager dispatcher starts dedicated
+DHCP and restarts the API to add the AP address. Allow time for model
+loading. Switching modes resets pending camera review IDs and predictions.
+
+Join AGRI-GLIDE on 2.4 GHz with WPA2, choose to stay connected without
+internet and check the assigned address (10.42.0.25–220). Use
+`ssh agri-glide@10.42.0.1`, http://10.42.0.1:8000/ and /health.
+Mitti OS uses that HTTP origin. ESP32 sends POST /api/v1/sensors/readings
+with its original X-Device-Key. Check /api/v1/sensors/latest. No DNS
+or Internet sharing is provided. Only admit trusted devices. The camera
+remains restricted to authenticated loopback requests.
+
+After physical verification use `sudo agriglide-mode enable-after-test`
+to select AP autoconnect at priority 900. To disable AP autoconnect and
+reconnect the original client use `sudo agriglide-mode normal` from
+Ethernet. Check `nmcli device status`. If the original network is out of
+range, connect another saved Wi-Fi profile with nmcli. Do not restart
+NetworkManager or touch eth0.
+
+To revert application startup after returning to normal mode, run
+`sudo systemctl disable --now agriglide-api` and use the transient
+systemd-run command above. The original listener source, transient unit,
+NetworkManager files and firewall snapshot are backed up under
+/var/backups/agriglide-pre-ap (root only). Keep these files private.

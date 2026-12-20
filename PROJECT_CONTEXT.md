@@ -2361,13 +2361,24 @@ and deviation extraction and returned low-confidence UNKNOWN. Two 1080p
 autofocused captures returned blurry UNKNOWN before CropNet. A confirmed
 still-image field test remains open. No gate or camera settings changed.
 
-# 50. Exhibition dashboard, 2026-12-20
+# 50. Exhibition networking prepared, 2026-12-20
 
-The exhibition-dashboard branch starts at origin/main 7c62228. See
+The tested system service agriglide-api replaces the transient user unit
+on this Pi. The Ethernet address can bind before link-up. An NM dispatcher
+manages dedicated DHCP and restarts the API for exhibition profile changes.
+The extra listener is conditional on the wlan0 profile UUID. See DEPLOYMENT.md.
+Isolated veth tests on 10.42.0.1 verified DHCP, SSH handshake, dashboard,
+authenticated sensor insertion, unauthenticated denial, camera denial and
+offline dual-model inference. 42 focused tests passed. Physical hotspot,
+client association and cold boot still require an operator test.
+
+# 51. Exhibition dashboard, 2026-12-20
+
+The exhibition-dashboard branch started at 7c62228. See
 DEPLOYMENT.md for laptop, Ethernet, private hotspot and SSH tunnel startup.
 FastAPI serves the seven-section dashboard from server/templates and
 server/static. No frontend build or network assets are required. The Pi
-launcher accepts AGRIGLIDE_LINK_ADDRESS for the chosen private interface.
+launcher accepts AGRIGLIDE_LINK_ADDRESS for a standalone private interface.
 The camera still route reads the same four-entry JPEG cache under existing
 loopback and key restrictions. The browser requests operator confirmation
 before analysis, stores up to 40 reports per origin without images or keys,
@@ -2384,5 +2395,31 @@ verification in this dashboard session. Two v1 validation examples showed
 accepted errors (apple scab as black rot and healthy apple as scab). Another
 healthy apple was accepted as healthy. These are workflow checks only.
 Keep predictions experimental. No model or gate changes.
+
+# 52. Exhibition dashboard and Pi integration, 2026-12-21
+
+The merge combines dashboard 994030d and deployment ec059ac. Keep the
+persistent agriglide-api service on the exhibition Pi. Its default sockets
+are loopback and Ethernet with IP_FREEBIND. The extra Wi-Fi socket requires
+the configured wlan0 profile. Leave AGRIGLIDE_LINK_ADDRESS unset there.
+Standalone overrides cannot select the managed AP address. See DEPLOYMENT.md
+for SSH camera access, startup and the effect of a service restart.
+
+93 laptop regression tests passed with four optimizer-update cases excluded.
+Both pinned checkpoint hashes matched. The staged checkout started through
+scripts/start_pi.sh with the private bundle and isolated test credentials.
+Systemd unit and dnsmasq validation passed. An isolated loopback substitute
+for the AP exercised static files, authenticated sensor writes, reads,
+camera denial and shutdown. Chromium verified desktop and mobile layouts,
+themes, upload, correction, reports and deviation plots. Camera success and
+sensor transitions used fixtures.
+
+Over direct Ethernet, Chromium loaded the staged frontend into the Pi page
+and used the running Pi's real APIs. Model metadata matched, sensor reads
+were empty, and the repository leaf photo reached both models and returned
+UNKNOWN with all 78 numerical inputs. The Pi denied unauthenticated camera
+access. This check did not install the redesign on the Pi, switch its Wi-Fi
+profile or restart its service. Physical hotspot association, cold boot,
+ESP32 delivery and a new live camera rehearsal remain unverified here.
 
 END OF PROJECT CONTEXT

@@ -1,0 +1,10 @@
+[Unit]
+Description=Offline AGRI-GLIDE DHCP for the exhibition AP
+After=NetworkManager.service
+
+[Service]
+RuntimeDirectory=agriglide-dhcp
+ExecCondition=/bin/sh -c 'test "$(nmcli -g GENERAL.CON-UUID device show wlan0)" = @AP_UUID@'
+ExecStart=/usr/sbin/dnsmasq --keep-in-foreground --conf-file=/etc/agriglide/dnsmasq.conf
+Restart=on-failure
+RestartSec=3
