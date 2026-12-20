@@ -8,7 +8,8 @@ from contextlib import asynccontextmanager
 from html import escape
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from fastapi import FastAPI, Form, File, UploadFile, HTTPException
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, FileResponse
+from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 from config import Config
 from inference.automatic import load_pipeline
@@ -34,9 +35,17 @@ async def lifespan(app):
         pipeline = None
 
 
-app = FastAPI(title="AGRI-GLIDE Rebuilt", lifespan=lifespan)
+app = FastAPI(title="AGRI-GLIDE", lifespan=lifespan)
 app.include_router(sensor_router)
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+
+app.mount("/static", StaticFiles(directory=Path(__file__).parent / "static"))
+
+
+@app.get("/leaf.jpg")
+def leaf_photo():
+    return FileResponse(Path(__file__).resolve().parents[1] / "assets/hackathon/hero_leaf.jpg")
+
 
 INDEX_HTML = (Path(__file__).parent / "templates" / "index.html").read_text(encoding="utf-8")
 
@@ -52,19 +61,15 @@ def health():
 
 @app.get("/", response_class=HTMLResponse)
 def index():
-    status = "loaded" if (pipeline and pipeline.loaded) else "unloaded"
-    html = INDEX_HTML.replace("__STATUS__", status)
-    control = '<label>Known crop for legacy models <input id="crop"></label>'
+    options = ""
+    version = "Models unavailable"
     if pipeline and pipeline.loaded and pipeline.version == KNOWN_VERSION:
         crops = sorted({label.partition("___")[0] for label in pipeline.label_map.values()})
         options = "".join(f'<option value="{escape(c)}">{escape(c.replace("_", " "))}</option>'
                           for c in crops)
-        control = (f'<p>AGRINet · {KNOWN_VERSION} · Epoch {escape(str(pipeline.epoch))}</p>'
-                   '<label>Confirm or correct crop <select id="crop" required>'
-                   '<option value="">Select a crop</option>' + options + '</select></label>'
-                   '<p>Upload one leaf and verify its crop. If unsure or unsupported, stop here. '
-                   'Experimental predictions depend on this choice.</p>')
-    return HTMLResponse(html.replace("__CROP_CONTROL__", control))
+        version = f"AGRINet · {KNOWN_VERSION} · Epoch {escape(str(pipeline.epoch))}"
+    return HTMLResponse(INDEX_HTML.replace("__OPTIONS__", options).replace("__VERSION__", version))
+
 
 def process(file, crop=None, *, identify_only=False):
     if not pipeline or not pipeline.loaded:

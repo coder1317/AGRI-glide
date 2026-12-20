@@ -9,7 +9,7 @@ from threading import Lock
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.responses import StreamingResponse
+from fastapi.responses import Response, StreamingResponse
 from starlette.concurrency import run_in_threadpool
 
 ROOT = Path.home() / "agriglide-camera"
@@ -109,6 +109,14 @@ def camera_router(infer):
 
         return StreamingResponse(frames(), headers=PRIVATE,
                                  media_type="multipart/x-mixed-replace; boundary=frame")
+
+    @router.get("/still/{capture_id}")
+    def still(capture_id: str):
+        with capture_lock:
+            image = pending.get(capture_id)
+        if image is None:
+            raise HTTPException(404, "Unknown or expired capture")
+        return Response(image, media_type="image/jpeg", headers=PRIVATE)
 
     @router.post("/capture")
     def capture(crop: str = "", capture_id: str = ""):

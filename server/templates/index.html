@@ -1,70 +1,218 @@
-<!DOCTYPE html><html><head><meta charset="utf-8"><title>AGRI-GLIDE Rebuilt</title>
-<style>body{font-family:sans-serif;max-width:720px;margin:40px auto;padding:0 20px}
-#drop{border:2px dashed #888;padding:40px;text-align:center;border-radius:10px}
-#status{padding:8px;margin:10px 0;border-radius:6px}
-.loaded{background:#d4edda}.unloaded{background:#f8d7da}
-#result{white-space:pre-wrap;background:#f4f4f4;padding:12px;border-radius:6px;margin-top:12px}
-</style></head><body>
-<h1>AGRI-GLIDE (rebuilt)</h1>
-<div id="status" class="__STATUS__">Model: __STATUS__</div>
-<div id="drop">Drop an image here or <input type="file" id="f" accept="image/*"></div>
-<p id="suggestion" role="status"></p>
-__CROP_CONTROL__
-<button id="analyze" disabled>Confirm and analyze</button>
-<p id="summary" role="status"></p>
-<details><summary>Prediction details</summary><div id="result"></div></details>
-<script>
-const drop=document.getElementById('drop'), res=document.getElementById('result');
-const crop=document.getElementById('crop'), summary=document.getElementById('summary');
-const input=document.getElementById('f');
-const button=document.getElementById('analyze'), suggestion=document.getElementById('suggestion');
-let request=0, current=null;
-const percent=value=>(100*value).toFixed(1)+'%';
-crop.disabled=true;
-crop.addEventListener('change',()=>{
-  request++;
-  summary.textContent=res.textContent='';
-  button.disabled=!current || !crop.value;
-});
-button.onclick=()=>send(current,true);
-async function send(file, analyze=false){
-  const id=++request;
-  if(!analyze){
-    current=file;
-    crop.value=suggestion.textContent='';
-  }
-  button.disabled=crop.disabled=true;
-  res.textContent='';
-  summary.textContent=(analyze?'Analyzing ':'Identifying crop in ')+file.name+'…';
-  const fd=new FormData();
-  fd.append('file',file);
-  if(analyze) fd.append('crop',crop.value);
-  try{
-    const response=await fetch(analyze?'/api/analyze':'/api/identify',{method:'POST',body:fd});
-    const result=await response.json();
-    if(id!==request) return;
-    res.textContent=JSON.stringify(result,null,2);
-    if(!result.accepted){
-      summary.textContent=result.error || result.detail || result.gate?.message || 'No prediction available.';
-    }else if(!analyze){
-      crop.value=result.predicted_crop;
-      suggestion.textContent='CropNet C · '+result.top3_crops.map(
-        item=>item.crop.replaceAll('_',' ')+' '+percent(item.confidence)).join(' · ');
-      summary.textContent=result.crop_warning;
-    }else{
-      summary.textContent=file.name+' — '+result.disease.replace('___',' · ').replaceAll('_',' ')+
-        ' · '+percent(result.disease_conf)+' model confidence';
-    }
-  }catch(error){
-    if(id===request) summary.textContent='Prediction failed. '+error.message;
-  }finally{
-    if(id===request){
-      crop.disabled=!suggestion.textContent;
-      button.disabled=crop.disabled || !crop.value;
-    }
-  }
-}
-document.getElementById('f').addEventListener('change',e=>{ if(e.target.files[0]) send(e.target.files[0]); });
-drop.addEventListener('dragover',e=>{e.preventDefault();});
-drop.addEventListener('drop',e=>{e.preventDefault(); if(e.dataTransfer.files[0]) {input.value=""; send(e.dataTransfer.files[0]);}});
-</script></body></html>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>AGRI-GLIDE</title>
+    <link rel="stylesheet" href="/static/dashboard.css" />
+    <script defer src="/static/dashboard.js"></script>
+    <script defer src="/static/station.js"></script>
+    <script defer src="/static/camera.js"></script>
+  </head>
+  <body>
+    <aside>
+      <a class="brand" href="#overview"
+        ><svg viewBox="0 0 40 40" fill="currentColor">
+          <path d="M4 29Q-3 8 35 3Q39 36 10 34L30 10Q15 19 4 29" /></svg
+        ><strong>AGRI-GLIDE</strong></a
+      >
+      <nav id="nav"></nav>
+      <a href="#system" class="sideEnd"
+        ><i data-icon="cpu"></i>
+        <div><b id="ready">Checking models</b><small>CropNet + AGRINet</small></div></a
+      >
+    </aside>
+    <button id="shade" aria-label="Close menu"></button>
+    <header>
+      <button id="menu" aria-label="Toggle sidebar" data-icon="menu"></button>
+      <h1 id="title">Overview</h1>
+      <span class="spacer"></span><span id="date"></span
+      ><button id="theme" aria-label="Toggle theme"></button>
+    </header>
+    <main>
+      <section id="overview">
+        <div class="grid">
+          <article class="hero">
+            <div class="eyebrow"><i data-icon="scan"></i> AI LEAF ANALYSIS</div>
+            <h2>Analyze a leaf</h2>
+            <p>Identify the crop and check for signs of disease.</p>
+            <div class="actions">
+              <button data-upload><i data-icon="upload"></i>Upload image</button
+              ><a href="#camera"><i data-icon="camera"></i>Live camera</a>
+            </div>
+          </article>
+          <article>
+            <div class="row">
+              <h2>Device connectivity</h2>
+              <a href="#system" aria-label="System status" data-icon="arrow"></a>
+            </div>
+            <div class="devices"></div>
+          </article>
+        </div>
+        <div class="row heading">
+          <h2>Ground station</h2>
+          <a href="#station">View station <i data-icon="arrow"></i></a>
+        </div>
+        <div class="metrics"></div>
+        <div class="sensorNote"></div>
+        <div class="grid bottom">
+          <article>
+            <div class="row">
+              <h2>Latest analysis</h2>
+              <a href="#history">History <i data-icon="arrow"></i></a>
+            </div>
+            <div id="latest"></div>
+          </article>
+          <article class="engine">
+            <div class="row">
+              <h2>Deviation engine</h2>
+              <i data-icon="wave"></i>
+            </div>
+            <p>Compare observed leaf features with healthy crop references.</p>
+            <div class="formula">
+              <div><b>26</b>Observed</div>
+              +
+              <div><b>26</b>Reference</div>
+              +
+              <div><b>26</b>Signed Δ</div>
+              =
+              <div><b>78</b>Inputs</div>
+            </div>
+            <a href="#deviation">Explore engine <i data-icon="arrow"></i></a>
+          </article>
+        </div>
+      </section>
+      <section id="analysis" hidden>
+        <input id="file" type="file" accept="image/jpeg,image/png,image/webp" hidden />
+        <div class="grid">
+          <article>
+            <div class="row">
+              <h2>Leaf image</h2>
+              <a href="#camera"><i data-icon="camera"></i>Live camera</a>
+            </div>
+            <button id="drop" data-upload>
+              <span id="prompt"
+                ><i data-icon="upload"></i><b>Drop a leaf image or browse</b>JPG, PNG or WebP · up to 10
+                MB</span
+              ><img id="preview" alt="Selected leaf" hidden />
+            </button>
+            <div class="row">
+              <span id="filename">Use a clear close-up of one leaf.</span
+              ><button data-upload>Browse</button>
+            </div>
+          </article>
+          <article>
+            <h2>Crop identification</h2>
+            <p id="message" role="status">Upload a photo to start CropNet.</p>
+            <div id="ranking"></div>
+            <label
+              >Confirm or correct crop<select id="crop" required>
+                <option value="">Select a crop</option>
+                __OPTIONS__
+              </select></label
+            >
+            <p>If unsure or unsupported, stop here. Rice, orange and squash are unsupported.</p>
+            <button class="primary" id="analyze" disabled>
+              Confirm and analyze <i data-icon="arrow"></i>
+            </button>
+            <small>__VERSION__</small>
+          </article>
+        </div>
+        <div id="result" aria-live="polite"></div>
+      </section>
+      <section id="camera" hidden>
+        <div class="grid">
+          <article>
+            <h2>Hawkeye autofocus</h2>
+            <div class="screen">
+              <img id="stream" alt="Live camera preview" hidden /><span id="streamNote"
+                >Preview locked</span
+              >
+            </div>
+            <div class="actions">
+              <button class="primary" id="capture" disabled>
+                <i data-icon="camera"></i>Capture leaf</button
+              ><button id="retake" disabled>Restart preview</button>
+            </div>
+          </article>
+          <article>
+            <h2>Private camera access</h2>
+            <p>
+              Open the dashboard on Pi loopback or through an SSH tunnel. Direct network access to the
+              camera is blocked.
+            </p>
+            <form id="login">
+              <label>Camera key<input type="password" id="key" autocomplete="off" required /></label>
+              <div class="actions">
+                <button class="primary">Connect</button
+                ><button type="button" id="lock">Disconnect</button>
+              </div>
+            </form>
+            <p id="camMessage" role="status"></p>
+            <small
+              >The key stays in memory until disconnect or reload. Capture starts crop identification.
+              Confirm the crop in AI analysis.</small
+            >
+          </article>
+        </div>
+      </section>
+      <section id="deviation" hidden>
+        <article>
+          <div class="row">
+            <h2>Leaf feature comparison</h2>
+            <a href="#analysis">AI analysis <i data-icon="arrow"></i></a>
+          </div>
+          <p>
+            26 observed values + 26 healthy training medians + 26 signed deviations = 78 numerical
+            inputs.
+          </p>
+          <div id="features"></div>
+        </article>
+      </section>
+      <section id="station" hidden>
+        <div class="row">
+          <label>Sensor node<select id="node"></select></label><span>Refreshes every 5 seconds</span>
+        </div>
+        <div class="metrics"></div>
+        <div class="sensorNote"></div>
+        <article>
+          <div class="row">
+            <h2>Reading history</h2>
+            <select id="metric" aria-label="Chart measurement"></select>
+          </div>
+          <p>Latest 60 readings · local time</p>
+          <div id="chart"></div>
+        </article>
+      </section>
+      <section id="history" hidden>
+        <article>
+          <div class="row">
+            <h2>Prediction history</h2>
+            <button id="export"><i data-icon="download"></i>Export JSON</button>
+          </div>
+          <p>Last 40 analyses in this browser. Images and camera keys are excluded.</p>
+          <div id="records"></div>
+          <div id="review"></div>
+        </article>
+      </section>
+      <section id="system" hidden>
+        <div class="grid">
+          <article>
+            <h2>Inference server</h2>
+            <div id="health"></div>
+          </article>
+          <article>
+            <h2>Device connectivity</h2>
+            <div class="devices"></div>
+            <div class="sensorNote"></div>
+            <a href="#camera">Camera access <i data-icon="arrow"></i></a>
+          </article>
+        </div>
+        <article>
+          <h2>Latest processing performance</h2>
+          <div id="performance"></div>
+        </article>
+      </section>
+    </main>
+  </body>
+</html>

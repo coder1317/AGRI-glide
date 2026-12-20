@@ -2361,4 +2361,28 @@ and deviation extraction and returned low-confidence UNKNOWN. Two 1080p
 autofocused captures returned blurry UNKNOWN before CropNet. A confirmed
 still-image field test remains open. No gate or camera settings changed.
 
+# 50. Exhibition dashboard, 2026-12-20
+
+The exhibition-dashboard branch starts at origin/main 7c62228. See
+DEPLOYMENT.md for laptop, Ethernet, private hotspot and SSH tunnel startup.
+FastAPI serves the seven-section dashboard from server/templates and
+server/static. No frontend build or network assets are required. The Pi
+launcher accepts AGRIGLIDE_LINK_ADDRESS for the chosen private interface.
+The camera still route reads the same four-entry JPEG cache under existing
+loopback and key restrictions. The browser requests operator confirmation
+before analysis, stores up to 40 reports per origin without images or keys,
+and polls telemetry every five seconds. The comparison view uses the
+pipeline's v4 signed values and compares normalized pairs within each feature.
+
+52 focused tests passed across dashboard, camera, server, automatic,
+sensors, known, deviation and gate modules. Chromium checks included
+1920×1080 and 390×844, both themes, uploads, real inference, rejection,
+correction, comparison and export. Isolated camera and sensor fixtures
+covered MJPEG, capture reuse, retake, denial, unavailability, node selection,
+missing channels and connectivity states. No physical Pi, hotspot or ESP32
+verification in this dashboard session. Two v1 validation examples showed
+accepted errors (apple scab as black rot and healthy apple as scab). Another
+healthy apple was accepted as healthy. These are workflow checks only.
+Keep predictions experimental. No model or gate changes.
+
 END OF PROJECT CONTEXT

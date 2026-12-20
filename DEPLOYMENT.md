@@ -185,3 +185,38 @@ For a new Ethernet deployment, create .secrets with mode 0700 and use
 umask 077. Store a private random camera token in .secrets/camera.key
 and the per-node JSON mapping described in SENSOR_API.md in
 .secrets/sensors.json. Reuse existing credentials on provisioned devices.
+
+## Exhibition dashboard
+
+Keep server/static, server/templates and assets/hackathon/hero_leaf.jpg
+in the checkout. Start the service once. For laptop-only use run
+`.venv/bin/python -m uvicorn server.app:app --host 127.0.0.1 --port 8000 --workers 1 --no-proxy-headers`.
+Open http://127.0.0.1:8000/. Each browser origin stores its own theme and
+last 40 prediction reports. Download important reports before switching hosts.
+Images and camera credentials are excluded from local history.
+
+For a provisioned Pi with the private bundle and existing .secrets files,
+use the Ethernet service above or run in the foreground. To use a private
+hotspot instead of Ethernet, set AGRIGLIDE_LINK_ADDRESS to the Pi's actual
+hotspot interface IPv4 address before starting. This selects one network
+interface in addition to loopback. It does not configure the hotspot.
+
+```bash
+AGRIGLIDE_ETHERNET=1 bash scripts/start_pi.sh
+```
+
+Use the chosen address on port 8000 for ordinary dashboard access. For
+camera access, run this on the laptop with the Pi SSH account and hostname
+or reachable IP substituted, then open http://127.0.0.1:8080/.
+
+```bash
+ssh -N -L 127.0.0.1:8080:127.0.0.1:8000 user@pi-host
+```
+
+In Live camera enter the existing camera key. The page sends X-Camera-Key
+on same-origin loopback requests and drops the key on disconnect or reload.
+Preview stops on navigation. Capture identifies the crop and retrieves the
+matching JPEG with GET /api/v1/camera/still/{capture_id} under the same
+authorization. Confirm or correct the species before analysis. Retake if
+the quality gate rejects the image or the capture has expired. Use a
+close-up of one leaf. Predictions can be incorrect even after acceptance.
