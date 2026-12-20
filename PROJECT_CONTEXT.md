@@ -2361,4 +2361,15 @@ and deviation extraction and returned low-confidence UNKNOWN. Two 1080p
 autofocused captures returned blurry UNKNOWN before CropNet. A confirmed
 still-image field test remains open. No gate or camera settings changed.
 
+# 50. Exhibition networking prepared, 2026-12-20
+
+The tested system service agriglide-api replaces the transient user unit
+on this Pi. The Ethernet address can bind before link-up. An NM dispatcher
+manages dedicated DHCP and restarts the API for exhibition profile changes.
+The extra listener is conditional on the wlan0 profile UUID. See DEPLOYMENT.md.
+Isolated veth tests on 10.42.0.1 verified DHCP, SSH handshake, dashboard,
+authenticated sensor insertion, unauthenticated denial, camera denial and
+offline dual-model inference. 42 focused tests passed. Physical hotspot,
+client association and cold boot still require an operator test.
+
 END OF PROJECT CONTEXT

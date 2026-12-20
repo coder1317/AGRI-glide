@@ -185,3 +185,64 @@ For a new Ethernet deployment, create .secrets with mode 0700 and use
 umask 077. Store a private random camera token in .secrets/camera.key
 and the per-node JSON mapping described in SENSOR_API.md in
 .secrets/sensors.json. Reuse existing credentials on provisioned devices.
+
+## Exhibition Pi (supersedes the transient launcher on this device)
+
+The installed system service agriglide-api runs scripts/start_pi.sh as
+agri-glide, starts at boot and loads the existing private credentials.
+Do not start a second user service. Use `systemctl status agriglide-api`
+or `sudo systemctl restart agriglide-api`. See deploy/exhibition for
+the helper and unit templates. The live Pi already has rendered copies.
+Keep NetworkManager profiles and rendered files outside the repository.
+
+To reproduce the files on another Pi with the same account and paths,
+first provision the AGRI-GLIDE AP profile and a normal Wi-Fi client profile.
+While connected to the normal client on wlan0, run from the checkout in
+Bash. This only renders files in a private temporary directory.
+
+```bash
+(
+  set -eu
+  ap=$(nmcli -g connection.uuid connection show id AGRI-GLIDE)
+  client=$(nmcli -g GENERAL.CON-UUID device show wlan0)
+  [[ $ap =~ ^[0-9a-f-]{36}$ && $client =~ ^[0-9a-f-]{36}$ && $ap != "$client" ]]
+  out=$(mktemp -d)
+  cp -p deploy/exhibition/* "$out/"
+  sed -i "s/@AP_UUID@/$ap/g;s/@CLIENT_UUID@/$client/g" "$out"/*
+  echo "$out"
+)
+```
+
+Install the rendered units under /etc/systemd/system, dnsmasq.conf under
+/etc/agriglide, 90-agriglide under /etc/NetworkManager/dispatcher.d and
+the two executable helpers under /usr/local/sbin. Use root ownership,
+mode 0755 for executables and 0644 for units and dnsmasq.conf. Reload
+systemd units and enable agriglide-api only. DHCP starts via the dispatcher.
+
+From an Ethernet terminal on the Pi, use `sudo agriglide-password` to
+set the AP secret privately. Enter a unique random 16–63 character
+passphrase. Only run `sudo agriglide-mode exhibition` when ready to
+disconnect Wi-Fi internet. The NetworkManager dispatcher starts dedicated
+DHCP and restarts the API to add the AP address. Allow time for model
+loading. Switching modes resets pending camera review IDs and predictions.
+
+Join AGRI-GLIDE on 2.4 GHz with WPA2, choose to stay connected without
+internet and check the assigned address (10.42.0.25–220). Use
+`ssh agri-glide@10.42.0.1`, http://10.42.0.1:8000/ and /health.
+Mitti OS uses that HTTP origin. ESP32 sends POST /api/v1/sensors/readings
+with its original X-Device-Key. Check /api/v1/sensors/latest. No DNS
+or Internet sharing is provided. Only admit trusted devices. The camera
+remains restricted to authenticated loopback requests.
+
+After physical verification use `sudo agriglide-mode enable-after-test`
+to select AP autoconnect at priority 900. To disable AP autoconnect and
+reconnect the original client use `sudo agriglide-mode normal` from
+Ethernet. Check `nmcli device status`. If the original network is out of
+range, connect another saved Wi-Fi profile with nmcli. Do not restart
+NetworkManager or touch eth0.
+
+To revert application startup after returning to normal mode, run
+`sudo systemctl disable --now agriglide-api` and use the transient
+systemd-run command above. The original listener source, transient unit,
+NetworkManager files and firewall snapshot are backed up under
+/var/backups/agriglide-pre-ap (root only). Keep these files private.
